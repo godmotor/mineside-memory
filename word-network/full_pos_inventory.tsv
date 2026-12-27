@@ -1,0 +1,270 @@
+language	source	level	pos	label	source_tags	distinct_wordforms	entry_records	senses	evidence
+zh	CC-CEDICT + jieba	group	名词（含专名）	名词（含专名）	n,nr,nrfg,nrt,ns,nt,nz	51701	53286		form-match candidate; not sense POS
+zh	CC-CEDICT + jieba	group	未匹配	未匹配	no_match	34128	34289		form-match candidate; not sense POS
+zh	CC-CEDICT + jieba	group	动词	动词	v,vd	14398	15085		form-match candidate; not sense POS
+zh	CC-CEDICT + jieba	group	成语	成语	i	5499	5525		form-match candidate; not sense POS
+zh	CC-CEDICT + jieba	group	其他原始标签	其他原始标签	df,x,zg	3734	4940		form-match candidate; not sense POS
+zh	CC-CEDICT + jieba	group	习用语	习用语	l	2969	2975		form-match candidate; not sense POS
+zh	CC-CEDICT + jieba	group	形容词	形容词	a	2374	2532		form-match candidate; not sense POS
+zh	CC-CEDICT + jieba	group	语素/接辞类标签	语素/接辞类标签	ag,dg,g,h,k,mg,ng,rg,tg,vg	1472	1774		form-match candidate; not sense POS
+zh	CC-CEDICT + jieba	group	兼类标签	兼类标签	ad,an,vn	1208	1241		form-match candidate; not sense POS
+zh	CC-CEDICT + jieba	group	副词	副词	d	1145	1209		form-match candidate; not sense POS
+zh	CC-CEDICT + jieba	group	时间词	时间词	t	771	808		form-match candidate; not sense POS
+zh	CC-CEDICT + jieba	group	状态词	状态词	z	644	670		form-match candidate; not sense POS
+zh	CC-CEDICT + jieba	group	数词	数词	m	625	668		form-match candidate; not sense POS
+zh	CC-CEDICT + jieba	group	区别词	区别词	b	429	441		form-match candidate; not sense POS
+zh	CC-CEDICT + jieba	group	简称略语	简称略语	j	366	414		form-match candidate; not sense POS
+zh	CC-CEDICT + jieba	group	代词	代词	r,rz	224	254		form-match candidate; not sense POS
+zh	CC-CEDICT + jieba	group	连词	连词	c	223	239		form-match candidate; not sense POS
+zh	CC-CEDICT + jieba	group	量词	量词	q	163	211		form-match candidate; not sense POS
+zh	CC-CEDICT + jieba	group	处所词	处所词	s	187	202		form-match candidate; not sense POS
+zh	CC-CEDICT + jieba	group	方位词	方位词	f	181	198		form-match candidate; not sense POS
+zh	CC-CEDICT + jieba	group	拟声词	拟声词	o	130	151		form-match candidate; not sense POS
+zh	CC-CEDICT + jieba	group	介词	介词	p	80	113		form-match candidate; not sense POS
+zh	CC-CEDICT + jieba	group	语气词	语气词	y	25	44		form-match candidate; not sense POS
+zh	CC-CEDICT + jieba	group	叹词	叹词	e	28	39		form-match candidate; not sense POS
+zh	CC-CEDICT + jieba	group	助词	助词	u,ud,ug,uj,ul,uv,uz	15	36		form-match candidate; not sense POS
+zh	CC-CEDICT + jieba	group	数量词	数量词	mq	17	17		form-match candidate; not sense POS
+zh	CC-CEDICT + jieba	raw	n	n	n	33856	34726		form-match candidate; not sense POS
+zh	CC-CEDICT + jieba	raw	no_match	未匹配	no_match	34128	34289		form-match candidate; not sense POS
+zh	CC-CEDICT + jieba	raw	v	v	v	14395	15082		form-match candidate; not sense POS
+zh	CC-CEDICT + jieba	raw	nr	nr	nr	7353	7802		form-match candidate; not sense POS
+zh	CC-CEDICT + jieba	raw	ns	ns	ns	6489	6697		form-match candidate; not sense POS
+zh	CC-CEDICT + jieba	raw	i	i	i	5499	5525		form-match candidate; not sense POS
+zh	CC-CEDICT + jieba	raw	zg	zg	zg	3396	4556		form-match candidate; not sense POS
+zh	CC-CEDICT + jieba	raw	l	l	l	2969	2975		form-match candidate; not sense POS
+zh	CC-CEDICT + jieba	raw	a	a	a	2374	2532		form-match candidate; not sense POS
+zh	CC-CEDICT + jieba	raw	nz	nz	nz	2262	2301		form-match candidate; not sense POS
+zh	CC-CEDICT + jieba	raw	d	d	d	1145	1209		form-match candidate; not sense POS
+zh	CC-CEDICT + jieba	raw	vn	vn	vn	1103	1135		form-match candidate; not sense POS
+zh	CC-CEDICT + jieba	raw	g	g	g	971	1107		form-match candidate; not sense POS
+zh	CC-CEDICT + jieba	raw	nrt	nrt	nrt	1044	1066		form-match candidate; not sense POS
+zh	CC-CEDICT + jieba	raw	t	t	t	771	808		form-match candidate; not sense POS
+zh	CC-CEDICT + jieba	raw	z	z	z	644	670		form-match candidate; not sense POS
+zh	CC-CEDICT + jieba	raw	m	m	m	625	668		form-match candidate; not sense POS
+zh	CC-CEDICT + jieba	raw	nt	nt	nt	654	655		form-match candidate; not sense POS
+zh	CC-CEDICT + jieba	raw	b	b	b	429	441		form-match candidate; not sense POS
+zh	CC-CEDICT + jieba	raw	x	x	x	367	427		form-match candidate; not sense POS
+zh	CC-CEDICT + jieba	raw	j	j	j	366	414		form-match candidate; not sense POS
+zh	CC-CEDICT + jieba	raw	ng	ng	ng	279	383		form-match candidate; not sense POS
+zh	CC-CEDICT + jieba	raw	r	r	r	223	253		form-match candidate; not sense POS
+zh	CC-CEDICT + jieba	raw	c	c	c	223	239		form-match candidate; not sense POS
+zh	CC-CEDICT + jieba	raw	q	q	q	163	211		form-match candidate; not sense POS
+zh	CC-CEDICT + jieba	raw	vg	vg	vg	160	208		form-match candidate; not sense POS
+zh	CC-CEDICT + jieba	raw	s	s	s	187	202		form-match candidate; not sense POS
+zh	CC-CEDICT + jieba	raw	f	f	f	181	198		form-match candidate; not sense POS
+zh	CC-CEDICT + jieba	raw	o	o	o	130	151		form-match candidate; not sense POS
+zh	CC-CEDICT + jieba	raw	p	p	p	80	113		form-match candidate; not sense POS
+zh	CC-CEDICT + jieba	raw	ad	ad	ad	76	77		form-match candidate; not sense POS
+zh	CC-CEDICT + jieba	raw	nrfg	nrfg	nrfg	64	64		form-match candidate; not sense POS
+zh	CC-CEDICT + jieba	raw	ag	ag	ag	46	55		form-match candidate; not sense POS
+zh	CC-CEDICT + jieba	raw	y	y	y	25	44		form-match candidate; not sense POS
+zh	CC-CEDICT + jieba	raw	e	e	e	28	39		form-match candidate; not sense POS
+zh	CC-CEDICT + jieba	raw	an	an	an	29	29		form-match candidate; not sense POS
+zh	CC-CEDICT + jieba	raw	mq	mq	mq	17	17		form-match candidate; not sense POS
+zh	CC-CEDICT + jieba	raw	u	u	u	9	11		form-match candidate; not sense POS
+zh	CC-CEDICT + jieba	raw	tg	tg	tg	7	10		form-match candidate; not sense POS
+zh	CC-CEDICT + jieba	raw	uz	uz	uz	1	8		form-match candidate; not sense POS
+zh	CC-CEDICT + jieba	raw	k	k	k	4	4		form-match candidate; not sense POS
+zh	CC-CEDICT + jieba	raw	ud	ud	ud	1	4		form-match candidate; not sense POS
+zh	CC-CEDICT + jieba	raw	uj	uj	uj	1	4		form-match candidate; not sense POS
+zh	CC-CEDICT + jieba	raw	ul	ul	ul	1	4		form-match candidate; not sense POS
+zh	CC-CEDICT + jieba	raw	dg	dg	dg	2	3		form-match candidate; not sense POS
+zh	CC-CEDICT + jieba	raw	ug	ug	ug	1	3		form-match candidate; not sense POS
+zh	CC-CEDICT + jieba	raw	vd	vd	vd	3	3		form-match candidate; not sense POS
+zh	CC-CEDICT + jieba	raw	h	h	h	1	2		form-match candidate; not sense POS
+zh	CC-CEDICT + jieba	raw	mg	mg	mg	2	2		form-match candidate; not sense POS
+zh	CC-CEDICT + jieba	raw	rg	rg	rg	1	2		form-match candidate; not sense POS
+zh	CC-CEDICT + jieba	raw	uv	uv	uv	1	2		form-match candidate; not sense POS
+zh	CC-CEDICT + jieba	raw	df	df	df	1	1		form-match candidate; not sense POS
+zh	CC-CEDICT + jieba	raw	rz	rz	rz	1	1		form-match candidate; not sense POS
+zh	jieba dict.txt.big	group	名词（含专名）	名词（含专名）	n,nr,nrfg,nrt,ns,nt,nz	390687	390762		source wordform POS, grouped
+zh	jieba dict.txt.big	group	动词	动词	v,vd,vi	56089	56105		source wordform POS, grouped
+zh	jieba dict.txt.big	group	成语	成语	i	45168	45173		source wordform POS, grouped
+zh	jieba dict.txt.big	group	习用语	习用语	l	31515	31515		source wordform POS, grouped
+zh	jieba dict.txt.big	group	数词	数词	m	20471	20471		source wordform POS, grouped
+zh	jieba dict.txt.big	group	形容词	形容词	a	6754	6755		source wordform POS, grouped
+zh	jieba dict.txt.big	group	其他原始标签	其他原始标签	df,vq,x,zg	6369	6493		source wordform POS, grouped
+zh	jieba dict.txt.big	group	兼类标签	兼类标签	ad,an,vn	5733	5735		source wordform POS, grouped
+zh	jieba dict.txt.big	group	状态词	状态词	z	4135	4144		source wordform POS, grouped
+zh	jieba dict.txt.big	group	副词	副词	d	3757	3757		source wordform POS, grouped
+zh	jieba dict.txt.big	group	时间词	时间词	t	2505	2505		source wordform POS, grouped
+zh	jieba dict.txt.big	group	简称略语	简称略语	j	2307	2307		source wordform POS, grouped
+zh	jieba dict.txt.big	group	区别词	区别词	b	2232	2232		source wordform POS, grouped
+zh	jieba dict.txt.big	group	语素/接辞类标签	语素/接辞类标签	ag,dg,g,h,k,mg,ng,rg,tg,vg	2004	2004		source wordform POS, grouped
+zh	jieba dict.txt.big	group	代词	代词	r,rr,rz	1182	1182		source wordform POS, grouped
+zh	jieba dict.txt.big	group	处所词	处所词	s	935	935		source wordform POS, grouped
+zh	jieba dict.txt.big	group	连词	连词	c	762	762		source wordform POS, grouped
+zh	jieba dict.txt.big	group	方位词	方位词	f	514	514		source wordform POS, grouped
+zh	jieba dict.txt.big	group	拟声词	拟声词	o	323	325		source wordform POS, grouped
+zh	jieba dict.txt.big	group	量词	量词	q	302	302		source wordform POS, grouped
+zh	jieba dict.txt.big	group	介词	介词	p	188	188		source wordform POS, grouped
+zh	jieba dict.txt.big	group	数量词	数量词	mq	115	115		source wordform POS, grouped
+zh	jieba dict.txt.big	group	语气词	语气词	y	67	67		source wordform POS, grouped
+zh	jieba dict.txt.big	group	叹词	叹词	e	45	45		source wordform POS, grouped
+zh	jieba dict.txt.big	group	助词	助词	u,ud,ug,uj,ul,uv,uz	36	36		source wordform POS, grouped
+zh	jieba dict.txt.big	raw	n	n	n	201364	201385		source wordform POS
+zh	jieba dict.txt.big	raw	nr	nr	nr	122950	122962		source wordform POS
+zh	jieba dict.txt.big	raw	v	v	v	56075	56091		source wordform POS
+zh	jieba dict.txt.big	raw	i	i	i	45168	45173		source wordform POS
+zh	jieba dict.txt.big	raw	l	l	l	31515	31515		source wordform POS
+zh	jieba dict.txt.big	raw	ns	ns	ns	29741	29743		source wordform POS
+zh	jieba dict.txt.big	raw	m	m	m	20471	20471		source wordform POS
+zh	jieba dict.txt.big	raw	nz	nz	nz	17546	17550		source wordform POS
+zh	jieba dict.txt.big	raw	nrt	nrt	nrt	9473	9473		source wordform POS
+zh	jieba dict.txt.big	raw	nt	nt	nt	8862	8862		source wordform POS
+zh	jieba dict.txt.big	raw	a	a	a	6754	6755		source wordform POS
+zh	jieba dict.txt.big	raw	zg	zg	zg	5898	5997		source wordform POS
+zh	jieba dict.txt.big	raw	vn	vn	vn	5500	5502		source wordform POS
+zh	jieba dict.txt.big	raw	z	z	z	4135	4144		source wordform POS
+zh	jieba dict.txt.big	raw	d	d	d	3757	3757		source wordform POS
+zh	jieba dict.txt.big	raw	t	t	t	2505	2505		source wordform POS
+zh	jieba dict.txt.big	raw	j	j	j	2307	2307		source wordform POS
+zh	jieba dict.txt.big	raw	b	b	b	2232	2232		source wordform POS
+zh	jieba dict.txt.big	raw	g	g	g	1324	1324		source wordform POS
+zh	jieba dict.txt.big	raw	r	r	r	1175	1175		source wordform POS
+zh	jieba dict.txt.big	raw	s	s	s	935	935		source wordform POS
+zh	jieba dict.txt.big	raw	nrfg	nrfg	nrfg	787	787		source wordform POS
+zh	jieba dict.txt.big	raw	c	c	c	762	762		source wordform POS
+zh	jieba dict.txt.big	raw	f	f	f	514	514		source wordform POS
+zh	jieba dict.txt.big	raw	x	x	x	488	488		source wordform POS
+zh	jieba dict.txt.big	raw	ng	ng	ng	380	380		source wordform POS
+zh	jieba dict.txt.big	raw	o	o	o	323	325		source wordform POS
+zh	jieba dict.txt.big	raw	q	q	q	302	302		source wordform POS
+zh	jieba dict.txt.big	raw	vg	vg	vg	221	221		source wordform POS
+zh	jieba dict.txt.big	raw	p	p	p	188	188		source wordform POS
+zh	jieba dict.txt.big	raw	ad	ad	ad	170	170		source wordform POS
+zh	jieba dict.txt.big	raw	mq	mq	mq	115	115		source wordform POS
+zh	jieba dict.txt.big	raw	y	y	y	67	67		source wordform POS
+zh	jieba dict.txt.big	raw	an	an	an	63	63		source wordform POS
+zh	jieba dict.txt.big	raw	ag	ag	ag	57	57		source wordform POS
+zh	jieba dict.txt.big	raw	e	e	e	45	45		source wordform POS
+zh	jieba dict.txt.big	raw	u	u	u	29	29		source wordform POS
+zh	jieba dict.txt.big	raw	tg	tg	tg	8	8		source wordform POS
+zh	jieba dict.txt.big	raw	vi	vi	vi	8	8		source wordform POS
+zh	jieba dict.txt.big	raw	vq	vq	vq	7	7		source wordform POS
+zh	jieba dict.txt.big	raw	vd	vd	vd	6	6		source wordform POS
+zh	jieba dict.txt.big	raw	k	k	k	5	5		source wordform POS
+zh	jieba dict.txt.big	raw	rr	rr	rr	5	5		source wordform POS
+zh	jieba dict.txt.big	raw	dg	dg	dg	3	3		source wordform POS
+zh	jieba dict.txt.big	raw	h	h	h	2	2		source wordform POS
+zh	jieba dict.txt.big	raw	mg	mg	mg	2	2		source wordform POS
+zh	jieba dict.txt.big	raw	rg	rg	rg	2	2		source wordform POS
+zh	jieba dict.txt.big	raw	rz	rz	rz	2	2		source wordform POS
+zh	jieba dict.txt.big	raw	ug	ug	ug	2	2		source wordform POS
+zh	jieba dict.txt.big	raw	df	df	df	1	1		source wordform POS
+zh	jieba dict.txt.big	raw	ud	ud	ud	1	1		source wordform POS
+zh	jieba dict.txt.big	raw	uj	uj	uj	1	1		source wordform POS
+zh	jieba dict.txt.big	raw	ul	ul	ul	1	1		source wordform POS
+zh	jieba dict.txt.big	raw	uv	uv	uv	1	1		source wordform POS
+zh	jieba dict.txt.big	raw	uz	uz	uz	1	1		source wordform POS
+ja	Wn-Ja 2.1	raw	n	名词	n	63783	65197	96260	Lemma partOfSpeech
+ja	Wn-Ja 2.1	raw	v	动词	v	13587	13804	29715	Lemma partOfSpeech
+ja	Wn-Ja 2.1	raw	a	形容词类（WordNet）	a	7840	7954	16358	Lemma partOfSpeech
+ja	Wn-Ja 2.1	raw	r	副词	r	3566	3628	6233	Lemma partOfSpeech
+ja	Wn-Ja 2.1	raw	x	其他（x）	x	117	117	131	Lemma partOfSpeech
+ja	Wn-Ja 2.1	raw	u	未知（u）	u	6	6	6	Lemma partOfSpeech
+ja	JMdict_e	group	名词	名词	n,n-pref,n-suf	254278	190787	214107	sense POS, grouped
+ja	JMdict_e	group	サ变可接（vs）	サ变可接（vs）	vs	19136	14430	17034	sense POS, grouped
+ja	JMdict_e	group	短语／表达	短语／表达	exp	22706	13533	14866	sense POS, grouped
+ja	JMdict_e	group	动词	动词	v-unspec,v1,v1-s,v2a-s,v2b-k,v2d-s,v2g-k,v2g-s,v2h-k,v2h-s,v2k-k,v2k-s,v2m-s,v2n-s,v2r-k,v2r-s,v2s-s,v2t-k,v2t-s,v2w-s,v2y-k,v2y-s,v2z-s,v4b,v4g,v4h,v4k,v4m,v4r,v4s,v4t,v5aru,v5b,v5g,v5k,v5k-s,v5m,v5n,v5r,v5r-i,v5s,v5t,v5u,v5u-s,vk,vn,vr,vs-c,vs-i,vs-s,vz	23942	12928	19143	sense POS, grouped
+ja	JMdict_e	group	の修饰名词	の修饰名词	adj-no	10767	7864	8538	sense POS, grouped
+ja	JMdict_e	group	形容动词／ナ形・タル形	形容动词／ナ形・タル形	adj-na,adj-nari,adj-t	8801	6077	6944	sense POS, grouped
+ja	JMdict_e	group	副词	副词	adv,adv-to	8640	4760	6259	sense POS, grouped
+ja	JMdict_e	group	形容词	形容词	adj-i,adj-ix,adj-ku,adj-shiku	4495	2319	3046	sense POS, grouped
+ja	JMdict_e	group	连体用法标签	连体用法标签	adj-f	1868	1211	1283	sense POS, grouped
+ja	JMdict_e	group	叹词	叹词	int	1763	822	972	sense POS, grouped
+ja	JMdict_e	group	后缀	后缀	suf	682	530	690	sense POS, grouped
+ja	JMdict_e	group	代词	代词	pn	478	318	416	sense POS, grouped
+ja	JMdict_e	group	前缀	前缀	pref	389	311	369	sense POS, grouped
+ja	JMdict_e	group	连词	连词	conj	438	294	362	sense POS, grouped
+ja	JMdict_e	group	量词	量词	ctr	342	266	342	sense POS, grouped
+ja	JMdict_e	group	助动词	助动词	aux,aux-adj,aux-v	309	201	278	sense POS, grouped
+ja	JMdict_e	group	连体词	连体词	adj-pn	291	192	221	sense POS, grouped
+ja	JMdict_e	group	助词	助词	prt	230	159	410	sense POS, grouped
+ja	JMdict_e	group	数词	数词	num	280	119	125	sense POS, grouped
+ja	JMdict_e	group	未分类	未分类	unc	30	25	25	sense POS, grouped
+ja	JMdict_e	group	系词	系词	cop	21	18	21	sense POS, grouped
+ja	JMdict_e	raw	n	noun (common) (futsuumeishi)	n	254162	190634	213662	sense POS; vi/vt are valency codes
+ja	JMdict_e	raw	vs	noun or participle which takes the aux. verb suru	vs	19136	14430	17034	sense POS; vi/vt are valency codes
+ja	JMdict_e	raw	exp	expressions (phrases, clauses, etc.)	exp	22706	13533	14866	sense POS; vi/vt are valency codes
+ja	JMdict_e	raw	vt	transitive verb	vt	15422	9510	13566	sense POS; vi/vt are valency codes
+ja	JMdict_e	raw	vi	intransitive verb	vi	13554	8650	11877	sense POS; vi/vt are valency codes
+ja	JMdict_e	raw	adj-no	nouns which may take the genitive case particle 'no'	adj-no	10767	7864	8538	sense POS; vi/vt are valency codes
+ja	JMdict_e	raw	adj-na	adjectival nouns or quasi-adjectives (keiyodoshi)	adj-na	7872	5545	6295	sense POS; vi/vt are valency codes
+ja	JMdict_e	raw	adv	adverb (fukushi)	adv	7233	4016	5322	sense POS; vi/vt are valency codes
+ja	JMdict_e	raw	v1	Ichidan verb	v1	7367	3944	5874	sense POS; vi/vt are valency codes
+ja	JMdict_e	raw	v5r	Godan verb with 'ru' ending	v5r	5032	2701	3965	sense POS; vi/vt are valency codes
+ja	JMdict_e	raw	adj-i	adjective (keiyoushi)	adj-i	3991	2155	2842	sense POS; vi/vt are valency codes
+ja	JMdict_e	raw	v5s	Godan verb with 'su' ending	v5s	3991	2075	3054	sense POS; vi/vt are valency codes
+ja	JMdict_e	raw	adv-to	adverb taking the 'to' particle	adv-to	3366	1658	2404	sense POS; vi/vt are valency codes
+ja	JMdict_e	raw	adj-f	noun or verb acting prenominally	adj-f	1868	1211	1283	sense POS; vi/vt are valency codes
+ja	JMdict_e	raw	v5k	Godan verb with 'ku' ending	v5k	2077	1032	1557	sense POS; vi/vt are valency codes
+ja	JMdict_e	raw	v5u	Godan verb with 'u' ending	v5u	1630	834	1198	sense POS; vi/vt are valency codes
+ja	JMdict_e	raw	int	interjection (kandoushi)	int	1763	822	972	sense POS; vi/vt are valency codes
+ja	JMdict_e	raw	n-suf	noun, used as a suffix	n-suf	870	681	966	sense POS; vi/vt are valency codes
+ja	JMdict_e	raw	v5m	Godan verb with 'mu' ending	v5m	1373	680	1051	sense POS; vi/vt are valency codes
+ja	JMdict_e	raw	adj-t	'taru' adjective	adj-t	986	550	653	sense POS; vi/vt are valency codes
+ja	JMdict_e	raw	suf	suffix	suf	682	530	690	sense POS; vi/vt are valency codes
+ja	JMdict_e	raw	pn	pronoun	pn	478	318	416	sense POS; vi/vt are valency codes
+ja	JMdict_e	raw	v5t	Godan verb with 'tsu' ending	v5t	556	314	429	sense POS; vi/vt are valency codes
+ja	JMdict_e	raw	pref	prefix	pref	389	311	369	sense POS; vi/vt are valency codes
+ja	JMdict_e	raw	conj	conjunction	conj	438	294	362	sense POS; vi/vt are valency codes
+ja	JMdict_e	raw	vs-s	suru verb - special class	vs-s	327	293	478	sense POS; vi/vt are valency codes
+ja	JMdict_e	raw	vs-i	suru verb - included	vs-i	379	287	359	sense POS; vi/vt are valency codes
+ja	JMdict_e	raw	ctr	counter	ctr	342	266	342	sense POS; vi/vt are valency codes
+ja	JMdict_e	raw	adj-pn	pre-noun adjectival (rentaishi)	adj-pn	291	192	221	sense POS; vi/vt are valency codes
+ja	JMdict_e	raw	n-pref	noun, used as a prefix	n-pref	278	190	212	sense POS; vi/vt are valency codes
+ja	JMdict_e	raw	prt	particle	prt	230	159	410	sense POS; vi/vt are valency codes
+ja	JMdict_e	raw	v5g	Godan verb with 'gu' ending	v5g	272	157	228	sense POS; vi/vt are valency codes
+ja	JMdict_e	raw	aux-v	auxiliary verb	aux-v	229	147	209	sense POS; vi/vt are valency codes
+ja	JMdict_e	raw	adj-ix	adjective (keiyoushi) - yoi/ii class	adj-ix	458	133	155	sense POS; vi/vt are valency codes
+ja	JMdict_e	raw	num	numeric	num	280	119	125	sense POS; vi/vt are valency codes
+ja	JMdict_e	raw	v5b	Godan verb with 'bu' ending	v5b	187	112	184	sense POS; vi/vt are valency codes
+ja	JMdict_e	raw	vz	Ichidan verb - zuru verb (alternative form of -jiru verbs)	vz	104	92	168	sense POS; vi/vt are valency codes
+ja	JMdict_e	raw	v5r-i	Godan verb with 'ru' ending (irregular verb)	v5r-i	117	76	86	sense POS; vi/vt are valency codes
+ja	JMdict_e	raw	v5k-s	Godan verb - Iku/Yuku special class	v5k-s	132	56	71	sense POS; vi/vt are valency codes
+ja	JMdict_e	raw	vs-c	su verb - precursor to the modern suru	vs-c	53	49	75	sense POS; vi/vt are valency codes
+ja	JMdict_e	raw	aux	auxiliary	aux	64	43	55	sense POS; vi/vt are valency codes
+ja	JMdict_e	raw	vk	Kuru verb - special class	vk	102	38	50	sense POS; vi/vt are valency codes
+ja	JMdict_e	raw	v4r	Yodan verb with 'ru' ending (archaic)	v4r	37	29	42	sense POS; vi/vt are valency codes
+ja	JMdict_e	raw	adj-nari	archaic/formal form of na-adjective	adj-nari	35	26	35	sense POS; vi/vt are valency codes
+ja	JMdict_e	raw	unc	unclassified	unc	30	25	25	sense POS; vi/vt are valency codes
+ja	JMdict_e	raw	adj-ku	'ku' adjective (archaic)	adj-ku	33	21	36	sense POS; vi/vt are valency codes
+ja	JMdict_e	raw	v2r-s	Nidan verb (lower class) with 'ru' ending (archaic)	v2r-s	27	19	25	sense POS; vi/vt are valency codes
+ja	JMdict_e	raw	cop	copula	cop	21	18	21	sense POS; vi/vt are valency codes
+ja	JMdict_e	raw	v4k	Yodan verb with 'ku' ending (archaic)	v4k	28	17	25	sense POS; vi/vt are valency codes
+ja	JMdict_e	raw	v2m-s	Nidan verb (lower class) with 'mu' ending (archaic)	v2m-s	22	16	36	sense POS; vi/vt are valency codes
+ja	JMdict_e	raw	v5u-s	Godan verb with 'u' ending (special class)	v5u-s	24	14	21	sense POS; vi/vt are valency codes
+ja	JMdict_e	raw	aux-adj	auxiliary adjective	aux-adj	18	12	14	sense POS; vi/vt are valency codes
+ja	JMdict_e	raw	v5n	Godan verb with 'nu' ending	v5n	19	12	16	sense POS; vi/vt are valency codes
+ja	JMdict_e	raw	adj-shiku	'shiku' adjective (archaic)	adj-shiku	14	11	13	sense POS; vi/vt are valency codes
+ja	JMdict_e	raw	v4s	Yodan verb with 'su' ending (archaic)	v4s	23	10	16	sense POS; vi/vt are valency codes
+ja	JMdict_e	raw	vr	irregular ru verb, plain form ends with -ri	vr	17	10	14	sense POS; vi/vt are valency codes
+ja	JMdict_e	raw	v4h	Yodan verb with 'hu/fu' ending (archaic)	v4h	15	9	18	sense POS; vi/vt are valency codes
+ja	JMdict_e	raw	v2k-s	Nidan verb (lower class) with 'ku' ending (archaic)	v2k-s	13	7	8	sense POS; vi/vt are valency codes
+ja	JMdict_e	raw	v5aru	Godan verb - -aru special class	v5aru	13	7	11	sense POS; vi/vt are valency codes
+ja	JMdict_e	raw	v2h-s	Nidan verb (lower class) with 'hu/fu' ending (archaic)	v2h-s	15	6	11	sense POS; vi/vt are valency codes
+ja	JMdict_e	raw	v4t	Yodan verb with 'tsu' ending (archaic)	v4t	11	6	8	sense POS; vi/vt are valency codes
+ja	JMdict_e	raw	v2y-s	Nidan verb (lower class) with 'yu' ending (archaic)	v2y-s	6	5	9	sense POS; vi/vt are valency codes
+ja	JMdict_e	raw	v1-s	Ichidan verb - kureru special class	v1-s	9	4	8	sense POS; vi/vt are valency codes
+ja	JMdict_e	raw	v2a-s	Nidan verb with 'u' ending (archaic)	v2a-s	4	4	6	sense POS; vi/vt are valency codes
+ja	JMdict_e	raw	v2t-k	Nidan verb (upper class) with 'tsu' ending (archaic)	v2t-k	6	4	4	sense POS; vi/vt are valency codes
+ja	JMdict_e	raw	v2t-s	Nidan verb (lower class) with 'tsu' ending (archaic)	v2t-s	6	4	7	sense POS; vi/vt are valency codes
+ja	JMdict_e	raw	v2y-k	Nidan verb (upper class) with 'yu' ending (archaic)	v2y-k	5	4	5	sense POS; vi/vt are valency codes
+ja	JMdict_e	raw	v2b-k	Nidan verb (upper class) with 'bu' ending (archaic)	v2b-k	3	3	3	sense POS; vi/vt are valency codes
+ja	JMdict_e	raw	v2n-s	Nidan verb (lower class) with 'nu' ending (archaic)	v2n-s	3	3	6	sense POS; vi/vt are valency codes
+ja	JMdict_e	raw	v2s-s	Nidan verb (lower class) with 'su' ending (archaic)	v2s-s	4	3	6	sense POS; vi/vt are valency codes
+ja	JMdict_e	raw	v4b	Yodan verb with 'bu' ending (archaic)	v4b	4	3	3	sense POS; vi/vt are valency codes
+ja	JMdict_e	raw	v4m	Yodan verb with 'mu' ending (archaic)	v4m	3	3	3	sense POS; vi/vt are valency codes
+ja	JMdict_e	raw	v-unspec	verb unspecified	v-unspec	2	2	2	sense POS; vi/vt are valency codes
+ja	JMdict_e	raw	v2d-s	Nidan verb (lower class) with 'dzu' ending (archaic)	v2d-s	3	2	21	sense POS; vi/vt are valency codes
+ja	JMdict_e	raw	v2g-s	Nidan verb (lower class) with 'gu' ending (archaic)	v2g-s	2	2	5	sense POS; vi/vt are valency codes
+ja	JMdict_e	raw	v2h-k	Nidan verb (upper class) with 'hu/fu' ending (archaic)	v2h-k	7	2	2	sense POS; vi/vt are valency codes
+ja	JMdict_e	raw	v2r-k	Nidan verb (upper class) with 'ru' ending (archaic)	v2r-k	6	2	2	sense POS; vi/vt are valency codes
+ja	JMdict_e	raw	v4g	Yodan verb with 'gu' ending (archaic)	v4g	2	2	2	sense POS; vi/vt are valency codes
+ja	JMdict_e	raw	vn	irregular nu verb	vn	3	2	5	sense POS; vi/vt are valency codes
+ja	JMdict_e	raw	v2g-k	Nidan verb (upper class) with 'gu' ending (archaic)	v2g-k	1	1	4	sense POS; vi/vt are valency codes
+ja	JMdict_e	raw	v2k-k	Nidan verb (upper class) with 'ku' ending (archaic)	v2k-k	2	1	1	sense POS; vi/vt are valency codes
+ja	JMdict_e	raw	v2w-s	Nidan verb (lower class) with 'u' ending and 'we' conjugation (archaic)	v2w-s	1	1	1	sense POS; vi/vt are valency codes
+ja	JMdict_e	raw	v2z-s	Nidan verb (lower class) with 'zu' ending (archaic)	v2z-s	3	1	1	sense POS; vi/vt are valency codes

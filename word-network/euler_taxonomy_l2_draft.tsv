@@ -1,0 +1,39 @@
+class_id	level	parent_id	kind	zh_label	ja_label	en_label	zh_cedict_line	ja_synset	en_synset	criterion_zh	positive_example_zh	boundary_example_zh
+l2:noun:organism	2	pos:noun	is_a_candidate	生物	生物	organism	74636	wnja-00004475-n	oewn-00004475-n	指一个具有生命的个体类型，不是其部件或所有个体的集合。	猫（动物义）	心脏（生物的部件）
+l2:noun:product	2	pos:noun	is_a_candidate	制品	製品	product	99285	wnja-04007894-n	oewn-04014270-n	指制作所得的实物成果，不指制作过程、抽象成果或原料；不自动收进所有人造物。	书（纸质成册义）	书（内容义）
+l2:noun:matter	2	pos:noun	is_a_candidate	物质	物質	matter	71986	wnja-00020827-n	oewn-00021007-n	指具有质量并占据空间的物质本身；材料与其制成物的关系不据此转为包含边。	钢（材料义）	钢瓶（容器义）
+l2:noun:location	2	pos:noun	is_a_candidate	地点	場所	location	25292	wnja-00027167-n	oewn-00027365-n	指空间中的点或区域，不指在该处运作的组织。	家（住所义）	家（家庭义）
+l2:noun:group	2	pos:noun	is_a_candidate	群体	集団	group	88362	wnja-00031264-n	oewn-00031563-n	指由多个成员组成并作为一个整体指称的集合，不指单个成员。	家庭（社会单位义）	家长（单个成员义）
+l2:noun:event	2	pos:noun	is_a_candidate	事件	出来事	event	4645	wnja-00029378-n	oewn-00029677-n	指在时空中发生的一件事，不采用事故或法律案件的窄义。	事故（意外事件义）	地点（发生处）
+l2:noun:process	2	pos:noun	is_a_candidate	过程	過程	process	108920	wnja-00029677-n	oewn-00029976-n	指随时间经过若干阶段的进程；同一事物按发生和历程描述时不预设互斥。	发酵（历程义）	酒精（产物义）
+l2:noun:attribute	2	pos:noun	is_a_candidate	属性	属性	attribute	35663	wnja-00024264-n	oewn-00024444-n	指所描述对象的特性，不指承载该特性的对象。	硬度	金属（属性的承载物）
+l2:noun:relation	2	pos:noun	is_a_candidate	关系	関係	relation	114379	wnja-00031921-n	oewn-00032220-n	指两个或多个对象之间的联系本身，不指联系中的成员。	亲属关系	亲属（成员义）
+l2:noun:information	2	pos:noun	is_a_candidate	信息	情報	information	8336	wnja-06634376-n	oewn-06646883-n	指传递或理解的讯息内容，不指存放或传递它的媒介。	消息（内容义）	收音机（媒介）
+l2:verb:move	2	pos:verb	is_a_candidate	移动	移動	move	81710	wnja-01835496-v	oewn-01839438-v	物理位置发生改变；不包括情感上的打动或纯状态变化。	行驶（物理位移义）	融化（相态变化义）
+l2:verb:change	2	pos:verb	is_a_candidate	变化	変化	change	102685	wnja-00109660-v	oewn-00109468-v	指主体自身的性质或状态发生改变；不包括单纯位移、找零或更换物件。	融化（由固态转为液态义）	行驶（单纯位移义）
+l2:verb:perceive	2	pos:verb	is_a_candidate	感知	知覚	perceive	43026	wnja-02106506-v	oewn-02110960-v	通过感觉获得对对象的察觉，不指无感觉对象的回忆或推理。	看见（视觉察觉义）	沉思（推想义）
+l2:verb:think	2	pos:verb	is_a_candidate	思考	考える	think	41587	wnja-00628491-v	oewn-00630153-v	运用思维作推想或判断，不指单纯察觉，也不指固定的相信义。	沉思（深思义）	听见（听觉察觉义）
+l2:verb:converse	2	pos:verb	is_a_candidate	交谈	話す	converse	5486	wnja-00964694-v	oewn-00966726-v	用话语与他人进行对话；单独发声或只听不说不是此类。	闲聊（对话义）	叹气（单独发声义）
+l2:verb:manufacture	2	pos:verb	is_a_candidate	制造	製造	manufacture	99305	wnja-01653442-v	oewn-01656984-v	在本草案取由组成部分制成实物义，不指所有生产行为或凭空编造。	扎筏（编扎部件制成筏）	推理（未制作实体物）
+l2:verb:ingest	2	pos:verb	is_a_candidate	摄取	摂取	ingest	50067	wnja-01156834-v	oewn-01159300-v	把食物或饮料摄入体内；不指拍摄、理解或单纯用掉资源。	吃（摄入食物义）	花费（用掉资源义）
+l2:verb:consume	2	pos:verb	is_a_candidate	消耗	消費	consume	65828	wnja-01157517-v	oewn-01159815-v	使用而减少或用尽资源；不以摄入体内作判据。	耗尽（用尽资源义）	品尝（未必用掉资源的词义）
+l2:verb:operate	2	pos:verb	is_a_candidate	运转	作動	operate	108787	wnja-01525666-v	oewn-01528454-v	设备或系统自身按功能工作，不指人控制设备的动作。	工作（机器工作义）	操作（人操纵义）
+l2:verb:labor	2	pos:verb	is_a_candidate	劳动	働く	work	15789	wnja-02413480-v	oewn-02418610-v	人为了一个目的付出体力或脑力，不指机器功能正常或名词任务。	干活（做事出力义）	工作（机器工作义）
+l2:adj:color	2	pos:adjective	facet	颜色	色	color	119497			修饰对象时主要断言色相或色泽。	红（色彩义）	红（走红义）
+l2:adj:shape	2	pos:adjective	facet	形状	形状	shape	39769			主要断言对象的空间外形。	圆（形状义）	圆（货币单位义）
+l2:adj:size	2	pos:adjective	facet	大小	大きさ	size	27996			主要断言物体的空间大小，不把大小的抽象引申全纳入。	大（尺寸义）	重要（重要性）
+l2:adj:temperature	2	pos:adjective	facet	温度	温度	temperature	67394			断言冷热的物理性质，不包括冷淡或流行的引申义。	冷（低温义）	冷（态度冷淡义）
+l2:adj:speed	2	pos:adjective	facet	速度	速度	speed	108193			断言运动或过程的速度。	缓慢（速度义）	慢慢（状语用法另入副词）
+l2:adj:emotion	2	pos:adjective	facet	情绪	感情	emotion	42400			主要断言体验者的情绪状态。	快乐（感受者状态义）	宜人（对对象的评价）
+l2:adj:evaluation	2	pos:adjective	facet	评价	評価	evaluation	101060			对对象作好坏或适宜程度的判断，而非仅描述物理性质。	糟糕（负面评价义）	圆（形状义）
+l2:adv:time	2	pos:adverb	facet	时间	時間	time	53647			把事件定位到相对或绝对时间，不以发生次数作判据。	刚刚（时间定位义）	常常（频度义）
+l2:adv:frequency	2	pos:adverb	facet	频率	頻度	frequency	119417			说明事情反复发生的疏密或次数。	常常	刚刚（时间定位义）
+l2:adv:degree	2	pos:adverb	facet	程度	程度	degree	81815			调节可分等级的性质或动作强度。	非常（程度副词义）	都（范围义）
+l2:adv:manner	2	pos:adverb	facet	方式	方式	manner	52366			说明事情是怎么做的，不以发生时间或次数作判据。	悄悄（不出声或不被察觉的方式义）	刚刚（时间定位义）
+l2:adv:scope	2	pos:adverb	facet	范围	範囲	scope	83701			限定断言覆盖的对象或部分。	都（总括义）	非常（程度义）
+l2:adv:negation	2	pos:adverb	facet	否定	否定	negation	20549			在目标构式中执行否定，而非程度或范围修饰。	不（否定用法）	都（总括用法）
+l2:aux:ability	2	pos:auxiliary	facet	能力	能力	ability	90748			表示根据技能或条件做得到，不以获准或事态推测为依据。	会（会游泳）	会（明天会下雨）
+l2:aux:possibility	2	pos:auxiliary	facet	可能性	可能性	possibility	19313			表示事态可能发生或成立，不断言主体具备某种技能；将来预测不因同形直接归入此维度。	可能（他可能已经到了；情态用法，词性另核）	会（会游泳）
+l2:aux:permission	2	pos:auxiliary	facet	许可	許可	permission	100958			表示规则或权威允许，不断言主体必做或做得到。	可以（你可以进入的获准义）	可以（在此条件下做得到）
+l2:aux:obligation	2	pos:auxiliary	facet	义务	義務	obligation	88388			表示按规范负有责任或有必要做，不指推测会发生。	应当（遵守规定的义务义）	应该（推测他已经到了）
+l2:aux:willingness	2	pos:auxiliary	facet	意愿	意志	willingness	42792			表示行动主体愿不愿意做，不断言许可或能力。	肯（肯去的愿意义）	能（有能力做到）

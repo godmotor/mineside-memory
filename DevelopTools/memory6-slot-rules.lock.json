@@ -1,0 +1,120 @@
+{
+ "counts": {
+  "base_closed_slots": 34854,
+  "merged_slots": 35209,
+  "objects": 222,
+  "ordinary_preference_extensions": 355,
+  "value_alignments": 5112
+ },
+ "files": [
+  {
+   "bytes": 0,
+   "path": "DevelopTools/rag/factlib/__init__.py",
+   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+   "bytes": 5034,
+   "path": "DevelopTools/rag/factlib/schema.py",
+   "sha256": "7dc1f78389ff8068b053f113b2e55925d9296c0bb465ae85c02d78dbf0780b92"
+  },
+  {
+   "bytes": 29509,
+   "path": "DevelopTools/rag/factlib/taxonomy.py",
+   "sha256": "9447d9da323b2a5abb45188449ff185ca85b804b31faaef750d706229ef901f6"
+  },
+  {
+   "bytes": 10678,
+   "path": "DevelopTools/rag/factlib/cardinality.py",
+   "sha256": "16469ac8bf265cee79da4c07a4815357346f505ec4bd3a2d4e27c25856221acf"
+  },
+  {
+   "bytes": 425,
+   "path": "DevelopTools/rag/ingest/__init__.py",
+   "sha256": "f4a23ae78d96a3738d49de6d1b97164bdda76833692843464c8d820c057cec9b"
+  },
+  {
+   "bytes": 4921,
+   "path": "DevelopTools/rag/ingest/closed_set.py",
+   "sha256": "1554312b12cb000b5ff82395440c10d81fd0f72c10726bca6433e71825a236ba"
+  },
+  {
+   "bytes": 25549,
+   "path": "DevelopTools/rag/ingest/resolve.py",
+   "sha256": "19c835df6a38aa0629aa054f8fac6dc9f58f091cacfa778241d2d8b380d7ae3b"
+  },
+  {
+   "bytes": 347645,
+   "path": "DevelopTools/rag/data/value_pools.json",
+   "sha256": "3e70c612f2e78ee70fc305115fe3ce589a0da4b5ea347c4a0003830ffc95711c"
+  },
+  {
+   "bytes": 1701,
+   "path": "DevelopTools/rag-source-lock.json",
+   "sha256": "89a74905e3dbbbf8e5139af5de04a7f1d2748da1a280187f44d7c0b6767073cd"
+  },
+  {
+   "bytes": 8304,
+   "path": "APP/Tests/MemorySession/gen_memory_lexicon.py",
+   "sha256": "0ae490f2d7094dd69bdad93074683782d9e9ec0bc65267d62a76462ba525d4dc"
+  },
+  {
+   "bytes": 6295,
+   "path": "APP/Tests/MemorySession/SlotRulesHarness.swift",
+   "sha256": "810dc1b31922bb4aa853fe70179595882058f4449449c4748f39c42744ad0ca5"
+  },
+  {
+   "bytes": 58443,
+   "path": "APP/Mineside/Cells/Memory/FactExtractor.swift",
+   "sha256": "666c1c79867d7be268551bc7e38fb097bf4c819687217e0ad6cfab41b77f890a"
+  },
+  {
+   "bytes": 40182,
+   "path": "APP/Mineside/Cells/Memory/MemoryContext.swift",
+   "sha256": "7ff22a32dd5e1e077b95fabfd00b21d1d84e315706ba7fa67fa14f06a618aedf"
+  },
+  {
+   "bytes": 2379200,
+   "path": "APP/Mineside/Cells/Memory/slots_closed_set.tsv",
+   "sha256": "01cc3332af7aaa7265adc41c8401dc5cc540c63eefccf9b9265f3b47e40be84d"
+  },
+  {
+   "bytes": 7634,
+   "path": "APP/Mineside/Cells/Memory/objects_taxonomy.tsv",
+   "sha256": "c2af70b1271cab6aeee3688088c30a0aca20cb32993f079d8a0e5e553fa19d85"
+  },
+  {
+   "bytes": 90391,
+   "path": "APP/Mineside/Cells/Memory/value_align.tsv",
+   "sha256": "4e160869bf50ca8597f50f6a86f9a9b97b597d1ff7215e67d06c5b7cc9d6cd8d"
+  },
+  {
+   "bytes": 17613,
+   "path": "APP/Mineside/Cells/Memory/memory_slot_extensions.tsv",
+   "sha256": "abfee5ca861f00588f43aa856011a49bb80603433f207f7b8c2f6a69e29565e6"
+  },
+  {
+   "bytes": 586,
+   "path": "APP/Mineside/Cells/Memory/memory_slot_extensions.manifest.json",
+   "sha256": "32ec033ca0484d6996430f0f5e00852099153a8f6cf0043598208e9f4f88fd68"
+  },
+  {
+   "bytes": 73952,
+   "path": "APP/Mineside/Cells/Memory/profile_fields_v1.tsv",
+   "sha256": "ba7c1557f243dc78d51f754adcd78e5cbfc5789ac48e7b2d4b436e3552f6d657"
+  },
+  {
+   "bytes": 1866,
+   "path": "APP/Mineside/Cells/Memory/profile_fields_v1.manifest.json",
+   "sha256": "4fc578764e7d18a9bd9fdee027e29cb5ec6efce5dadee69ccc52d77f98527438"
+  }
+ ],
+ "format": 1,
+ "kind": "memory_slot_rules_freeze",
+ "scope": "slot resolution and lexical resources only; no profile or seven-store host integration",
+ "source_git_head": "a92875f6d54df7c0bdec6716030392d30a67c1ac",
+ "verification": {
+  "swift_harness_marker": "SLOT_RULES_PASS checks=88 preference_cases=16",
+  "test_command": "python3 -m unittest -v DevelopTools.test_memory_slot_rules",
+  "test_result": "Ran 5 tests — OK"
+ }
+}

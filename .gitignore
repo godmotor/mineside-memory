@@ -1,0 +1,35 @@
+.DS_Store
+.build*/
+DerivedData/
+xcuserdata/
+__pycache__/
+*.py[cod]
+**/.venv*/
+**/.venv-*/
+**/.hf_cache/
+.hermes/
+
+# Local credentials / generated artifacts
+.env
+.env.*
+!.env.example
+key.txt
+*.pem
+*.key
+*.sqlite3
+*.sqlite3-*
+*.db
+*.db-*
+*.log
+**/runs/
+
+# Excluded local-only or full-repo trees
+RelatedProjects/
+.claude/
+/rag/
+/benchmark/
+/kb-mcp
+/kb-pack
+/kb-service
+/data/
+/DevelopTools/locomo-*/

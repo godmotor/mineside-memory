@@ -1,0 +1,55 @@
+{
+ "pack": "mineside-slot-kb",
+ "version": "34854-01cc3332",
+ "generated_at": "2026-11-26T06:56:05+00:00",
+ "git_head": "80c86318d8d1",
+ "files": {
+  "README.md": {
+   "sha256": "c9fb3103f5dfff87d48a9bfdfbd94f58c17c865a148836c790936dfed352fe82",
+   "bytes": 3354
+  },
+  "gen_pack.py": {
+   "sha256": "5a644d81892da9081de1020adea7d9b957fc107930c1df26424da5af2bfe9311",
+   "bytes": 7082
+  },
+  "kb.py": {
+   "sha256": "76475f447a149fd07c425892ae06f9f04bb2b024db1b6757e317a10ce0682074",
+   "bytes": 6204
+  },
+  "objects_taxonomy.tsv": {
+   "sha256": "c2af70b1271cab6aeee3688088c30a0aca20cb32993f079d8a0e5e553fa19d85",
+   "bytes": 7634
+  },
+  "slots_closed_set.tsv": {
+   "sha256": "01cc3332af7aaa7265adc41c8401dc5cc540c63eefccf9b9265f3b47e40be84d",
+   "bytes": 2379200
+  },
+  "tree.json": {
+   "sha256": "344cfd4b4c61ae6c4acff97d83eded82430d6a02f8ca2c178393f9cdc30ad21f",
+   "bytes": 43916
+  },
+  "value_align.tsv": {
+   "sha256": "0c02ea80d416355e0d6fca61f383640a50ac0436f815eb58e5ef52dc904685d6",
+   "bytes": 545857
+  }
+ },
+ "sources_sha256": {
+  "DevelopTools/rag/factlib/taxonomy.py": "9447d9da323b2a5abb45188449ff185ca85b804b31faaef750d706229ef901f6",
+  "DevelopTools/rag/ingest/closed_set.py": "1554312b12cb000b5ff82395440c10d81fd0f72c10726bca6433e71825a236ba",
+  "DevelopTools/rag/ingest/resolve.py": "42c3fcdbbf21038116b8fd8f2c62e1519bc0e837c20539956fa1b4c419bc2ac6",
+  "DevelopTools/rag/data/value_pools.json": "3e70c612f2e78ee70fc305115fe3ce589a0da4b5ea347c4a0003830ffc95711c",
+  "APP/Mineside/Cells/Memory/slots_closed_set.tsv": "01cc3332af7aaa7265adc41c8401dc5cc540c63eefccf9b9265f3b47e40be84d",
+  "APP/Mineside/Cells/Memory/value_align.tsv": "0c02ea80d416355e0d6fca61f383640a50ac0436f815eb58e5ef52dc904685d6",
+  "APP/Tests/MemorySession/gen_memory_lexicon.py": "8560c1bb15fef8ed94d3f6a15f304dcfaa168e4a89b6ba98e6b5818f28449365"
+ },
+ "known_issues": [
+  "读取闸门 slotConstraint 已带限定词（L1 修复 2026-11-20）：@childhood_q 的事实不再被 @base 约束杀掉",
+  "value_align 已改为多义全量导出 + aid 消歧（2026-11-26）：32,094 对；跨 kind 多义能钉死，同 kind 多义（苦瓜属 7 个 food 客体）aid 钉不死 → 仍诚实弃权",
+  "extract 已改为 exact/compose 双路比拼（compose 标签严格更长才胜）：「在行的运动」不再被 2 字裸标签「运动」(plain.sport) 盖掉 good_at.sport",
+  "ATTR_KEYWORDS 新增：爱吃/一般去/都去/在行/拿手/下不了嘴（Swift+Python 同步，2026-11-26）",
+  "compose 消解仍恒查 @base 的问题已修（qualifier 识别）；18 题三臂：S 6→9、P 13→14，B/E 对照组零扰动",
+  "槽位只认事实形句子：Selen 台词落槽 1.0%、真实用户输入 1.7%（2026-11 实测）",
+  "MemoryRetriever.swift:247 注释已过期：often_go.bookstore 现在在闭集内，其 illegal 示例不成立；illegal 只在 kind 越界时可达（闭集=kind 白名单的纯展开）"
+ ],
+ "notes": "加槽位=只增不改：sid 是兼容契约，facts 表无外键；改名/删除会使旧事实被闸门整批杀掉。"
+}

@@ -1,0 +1,41 @@
+category_id	review_status	review_assessment
+zh:domain:entity	structural_parent	结构节点；名词总域下有生物、人与社会、人造物/场所、物质等分支，作为上位域可保留；没有直接义项，不应拿它的直挂数判质量。
+zh:category:living	structural_parent	结构节点；动物/植物作为生物的两支可理解。当前各只有2条样本，能支持粗分方向，不能证明覆盖完整。
+zh:category:animal	provisional_keep	暂可保留；猫、狗两条都落入动物，类别边界直观。与植物原型 cosine 0.848 是相近兄弟类，不是错误证据；仍需扩充样本。
+zh:category:plant	provisional_keep	暂可保留；树、花两条都落入植物，类别边界直观。与动物原型 cosine 0.848 可由共同上位类解释；样本仍少。
+zh:category:people	structural_parent	结构节点；人物/角色与社会关系两支大致合理。注意“家庭”义项目前挂在居住与家庭，应与该节点的社会分支关系一并重审。
+zh:category:person_role	provisional_keep	暂可保留；人、老师、学生三条都吻合“人物与角色”。这是小样本一致，不代表角色词义边界已覆盖。
+zh:category:relation	low_sample	样本不足；只有“朋友”一条，无法覆盖亲属、同事、上下级等多种社会关系，也无法检验与人物/角色的边界。
+zh:category:artifact	priority_restructure	优先重审上位意图：文档、交通工具是物件，学校/居住地是机构或场所；“人造物与场所”把不同本体类并在一起。可考虑拆为物件/设施与场所/组织，并把“家=家庭”义项移到社会/家庭分支。
+zh:category:document	provisional_keep	暂可保留；书籍、书信/文字文件都可归入文本与文档，两条样本一致。将来要区分实体书与文本内容时需按义项拆开。
+zh:category:institution	low_sample	样本不足；仅“学校”一条，且当前标签同时含机构与场所，尚不能判断组织、建筑地点是否应拆开。
+zh:category:vehicle	low_sample	样本不足；只有“车”一条。交通工具概念直观，但尚未覆盖船、飞机等，也未验证边界。
+zh:category:home	priority_restructure	边界确有混合：一个“家”义项释义把“居住的地方；家庭”合写，另一个又单列“家庭”，词义记录本身有混义/重复；先拆成居住义与家庭义，再决定住宅归场所、家庭归人与社会/家庭分支。不能因模型两条都命中就判该类正确。
+zh:category:material	priority_restructure	优先改父类结构：“物质与食物”混合物质与食物，却只有“食物”一个子类；“水”直挂父类。模型把“食物、饭=米饭”预测到该父类而非食物子类（同分支，差距分别约0.0099、0.0126）。建议物质与食物拆成并列类，再重测。
+zh:category:food	boundary_review	“食物”作为叶类本身合理，但父节点“物质与食物”边界含混；两条食物义项被模型选到父节点，餐食义项则留在叶类。先改父类/原型，再评价此类，不把两条上移直接算模型错。
+zh:domain:event	structural_parent	结构节点；动作与事件作为动词上位域可保留，下面各类可继续细化。该节点无直接样本，按22条子树样本观察即可。
+zh:category:motion	provisional_keep	暂可保留；跑、走、来、去都涉及位移/方向变化，4条样本一致。将来需将抽象“走/去”义与物理移动按具体义项辨析。
+zh:category:perception	priority_restructure	边界偏宽：当前4条含看见/观看、思考、阅读；阅读义“看、读”被模型转到“学习与创作”，而看见与想留在本类。可拆感知、认知、阅读，或明确这是宽泛上位类；分歧只作复核线索。
+zh:category:communication	low_sample	样本不足；只有“说”一条，不能覆盖说、问、答、告知等言语行为，也不能判断交流与表达是否需分开。
+zh:category:consumption_action	boundary_review	范围需澄清：吃/喝是摄取食物与液体，“花”是花费金钱/时间、消耗资源。若保留总称，需明确定义“消费/消耗”的抽象范围；否则拆摄取与支出/资源消耗。
+zh:category:learning_creation	priority_restructure	学习、书写、制作/生产被并为一类，语义跨度大；“做=制作/生产”被模型选到工作与活动，类别与工作边界明显需定义。建议至少区分学习/获取知识与创作/生产。
+zh:category:operation	priority_restructure	“开、关”的开合/状态切换与“机器工作”的运行是两种动作；机器运行义被模型选到工作与活动。建议拆开合控制与运行/运转，或把类别名与范围收窄。
+zh:category:work	priority_restructure	“做某事”的泛活动、“劳动/工作”与机器运行容易混淆；本次做(制作)与工作(机器运转)都被模型选入此类。应明确此类是劳动职业、一般活动，还是操作运行，避免多义词按词面归类。
+zh:category:affection	low_sample	样本不足；只有“喜欢”一条，无法判断该类是喜好态度、情绪体验还是情感动作；类名“喜好与情感行动”也需更多义项支撑。
+zh:category:modality	low_sample	只有“能”一个助动词样本，且助动词根下只有这一个候选类；top-1 命中没有区分能力证据。先作为结构占位，不据此宣称边界已验证。
+zh:domain:property	structural_parent	结构节点；性质与状态作为形容词上位域可保留，具体评价/情绪等子类再逐项审查。该节点没有直接义项。
+zh:category:size	provisional_keep	暂可保留；大、小、高都涉及尺寸/高度尺度，3条样本一致。未来要按义项区分空间大小、数量/程度大小和抽象“高”。
+zh:category:speed	provisional_keep	暂可保留；快、慢两条均为速度属性，概念清楚；样本数仍只有2。
+zh:category:color	provisional_keep	暂可保留；红、白、黑三条都属颜色，样本内边界清楚。
+zh:category:temperature	provisional_keep	暂可保留；热、冷两条都属温度属性，样本内边界清楚；注意“热情”等引申义需另按义项处理。
+zh:category:quality	boundary_review	“好”是评价，“认真”是做事态度/行为品质，二者跨度较大；模型把“认真”选到情绪状态，top-1 与原类 cosine 只差约0.0073。需补定义和正反例，判断是否拆评价、性格/态度品质。
+zh:category:emotion	low_sample	样本不足；只有“快乐”一条。模型还把“认真”吸入本类，但该项与品质类分差很小，不能据单次近邻断定情绪类应扩张。
+zh:category:clarity	low_sample	样本不足；只有“清楚”一条，且其“容易辨认或理解”同时涉及感知清晰和理解状态，需更多义项明确范围。
+zh:category:novelty	boundary_review	当前“新、老”例项支持新旧/年龄/历时，不支持类名中的“时效”；应收窄名称为新旧/历时，或补充及时、过期、有效期等对应义项。
+zh:domain:manner	structural_parent	结构节点；可作为副词分类上位域，但方式、程度、时间、频率、共同性这些孩子原型彼此相似，须靠明确定义和正反例区分，不能仅靠短标签。
+zh:category:manner	priority_restructure	只有“慢慢”一条，释义把“缓慢地”和“逐渐地”两种读法合在一起；模型把它选到时间类，且方式/时间原型 cosine 0.926。应先按义项拆开，再定义方式与时间过程的边界。
+zh:category:degree	low_sample	样本不足；只有“非常”一条。与方式类原型 cosine 0.925，但短标签/路径相似不证明类别重叠；需补程度副词及反例。
+zh:category:time	boundary_review	马上、已经、现在可作初步时间/体貌类；但该类与方式类原型 cosine 0.926，且“慢慢=逐渐地”被模型选到时间。先拆“慢慢”的义项，再区分时间定位/体貌与动作方式。
+zh:category:frequency	low_sample	样本不足；只有“常常”一条。频率类概念清楚，但无法验证与时间类的边界或覆盖。
+zh:category:togetherness	boundary_review	“同行与协同”范围比唯一样本“一起；共同/同处或同一行动”更宽，尤其“协同”暗含合作。可收窄为共同/一起，或补充真正的协作义项。
+zh:category:noun_work	low_sample	样本不足；只有名词“工作=任务或职业活动”，不能判断工作、任务、职业/岗位是否该分开；与动词工作类必须按词性和义项分开维护。

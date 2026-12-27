@@ -1,0 +1,52 @@
+{
+  "base_closed_slot_count": 34854,
+  "files": [
+    {
+      "bytes": 0,
+      "path": "factlib/__init__.py",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "bytes": 5034,
+      "path": "factlib/schema.py",
+      "sha256": "7dc1f78389ff8068b053f113b2e55925d9296c0bb465ae85c02d78dbf0780b92"
+    },
+    {
+      "bytes": 29509,
+      "path": "factlib/taxonomy.py",
+      "sha256": "9447d9da323b2a5abb45188449ff185ca85b804b31faaef750d706229ef901f6"
+    },
+    {
+      "bytes": 10678,
+      "path": "factlib/cardinality.py",
+      "sha256": "16469ac8bf265cee79da4c07a4815357346f505ec4bd3a2d4e27c25856221acf"
+    },
+    {
+      "bytes": 425,
+      "path": "ingest/__init__.py",
+      "sha256": "f4a23ae78d96a3738d49de6d1b97164bdda76833692843464c8d820c057cec9b"
+    },
+    {
+      "bytes": 4921,
+      "path": "ingest/closed_set.py",
+      "sha256": "1554312b12cb000b5ff82395440c10d81fd0f72c10726bca6433e71825a236ba"
+    },
+    {
+      "bytes": 25549,
+      "path": "ingest/resolve.py",
+      "sha256": "19c835df6a38aa0629aa054f8fac6dc9f58f091cacfa778241d2d8b380d7ae3b"
+    },
+    {
+      "bytes": 347645,
+      "path": "data/value_pools.json",
+      "sha256": "3e70c612f2e78ee70fc305115fe3ce589a0da4b5ea347c4a0003830ffc95711c"
+    }
+  ],
+  "format": 1,
+  "purpose": "Minimal frozen input closure for MemorySession slot generation and Python/Swift slot parity. The source checkout remains untouched.",
+  "source_checkout": "not distributed (standalone repo)",
+  "source_directory_gitignored": true,
+  "source_directory_scope": "DevelopTools/rag",
+  "source_directory_tracked_files": 0,
+  "source_git_head": "a92875f6d54df7c0bdec6716030392d30a67c1ac"
+}

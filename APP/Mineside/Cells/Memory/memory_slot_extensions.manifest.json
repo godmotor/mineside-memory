@@ -1,0 +1,19 @@
+{
+  "attributes": [
+    "dislike",
+    "like"
+  ],
+  "columns": [
+    "sid",
+    "label",
+    "domain"
+  ],
+  "count": 355,
+  "format": 1,
+  "kind": "memory_slot_extensions",
+  "output_sha256": "abfee5ca861f00588f43aa856011a49bb80603433f207f7b8c2f6a69e29565e6",
+  "profile_catalog_manifest_sha256": "4fc578764e7d18a9bd9fdee027e29cb5ec6efce5dadee69ccc52d77f98527438",
+  "profile_catalog_sha256": "ba7c1557f243dc78d51f754adcd78e5cbfc5789ac48e7b2d4b436e3552f6d657",
+  "source_slot_count": 34854,
+  "source_slot_sha256": "01cc3332af7aaa7265adc41c8401dc5cc540c63eefccf9b9265f3b47e40be84d"
+}

@@ -1,0 +1,99 @@
+{
+  "added_core_fields": [
+    "birth_date",
+    "residence",
+    "hometown",
+    "education"
+  ],
+  "added_profile_projection_categories": [
+    "交互偏好",
+    "内容偏好",
+    "决策偏好",
+    "工作偏好",
+    "心理支持偏好（仅明确表达）",
+    "推荐偏好",
+    "推荐排除",
+    "职业能力"
+  ],
+  "added_profile_projection_field_count": 163,
+  "attributes": [
+    "bad_at",
+    "good_at",
+    "hate_most",
+    "like_most",
+    "plain"
+  ],
+  "columns": [
+    "id",
+    "label",
+    "domain",
+    "aid",
+    "oid",
+    "qualifier"
+  ],
+  "count": 928,
+  "direct_preference_projection_attributes": [
+    "dislike",
+    "like"
+  ],
+  "direct_preference_projection_field_count": 355,
+  "durable_plain_objects": [
+    "allergy_season",
+    "color",
+    "cuisine",
+    "diet_habit",
+    "family_tradition",
+    "hobby",
+    "industry",
+    "job",
+    "pet_name",
+    "skill",
+    "sleep_issue",
+    "social_pressure",
+    "sport",
+    "symptom",
+    "wanted_skill"
+  ],
+  "excluded_domains": [
+    "事件"
+  ],
+  "excluded_good_bad_object_policy": "skill_objects_only",
+  "excluded_place_objects": [
+    "bookstore",
+    "business_city",
+    "cafe",
+    "city",
+    "commute_route",
+    "gym",
+    "home_place",
+    "hometown",
+    "landmark",
+    "mall",
+    "market",
+    "office_place",
+    "park",
+    "restaurant",
+    "scenic",
+    "transport",
+    "travel_item"
+  ],
+  "excluded_temporal_attributes": [
+    "new_change",
+    "often_go",
+    "recent",
+    "weekday",
+    "weekend"
+  ],
+  "format": 2,
+  "kind": "profile_catalog",
+  "output_sha256": "ba7c1557f243dc78d51f754adcd78e5cbfc5789ac48e7b2d4b436e3552f6d657",
+  "projection_attributes": [
+    "avoid",
+    "pref"
+  ],
+  "qualifiers": [
+    "base"
+  ],
+  "source_sha256": "01cc3332af7aaa7265adc41c8401dc5cc540c63eefccf9b9265f3b47e40be84d",
+  "source_slot_count": 34854
+}

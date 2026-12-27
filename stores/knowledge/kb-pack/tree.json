@@ -1,0 +1,2283 @@
+{
+ "counts": {
+  "slots": 34854,
+  "labels": 34854,
+  "ambiguous_labels": 0,
+  "objects": 222,
+  "attrs": 32,
+  "qualifiers": 16,
+  "domains": 12,
+  "subdomains": 59,
+  "archetypes": 6,
+  "base_combos": 3979,
+  "value_pools_distinct": 10795,
+  "value_pools_unambiguous": 5104,
+  "value_pools_ambiguous": 5691,
+  "value_align_rows": 32094,
+  "attr_kind_sibling_pairs": 431,
+  "attr_kind_total_pairs": 496
+ },
+ "oid": {
+  "vegetable": {
+   "label": "蔬菜",
+   "kind": "food",
+   "subdomain": "口味偏好",
+   "domain": "饮食",
+   "vtype": "vegetable"
+  },
+  "fruit": {
+   "label": "水果",
+   "kind": "food",
+   "subdomain": "口味偏好",
+   "domain": "饮食",
+   "vtype": "fruit"
+  },
+  "drink": {
+   "label": "饮料",
+   "kind": "drink",
+   "subdomain": "饮品",
+   "domain": "饮食",
+   "vtype": "drink"
+  },
+  "coffee": {
+   "label": "咖啡",
+   "kind": "drink",
+   "subdomain": "饮品",
+   "domain": "饮食",
+   "vtype": "coffee"
+  },
+  "milk_tea": {
+   "label": "奶茶",
+   "kind": "drink",
+   "subdomain": "饮品",
+   "domain": "饮食",
+   "vtype": "milk_tea"
+  },
+  "tea": {
+   "label": "茶",
+   "kind": "drink",
+   "subdomain": "饮品",
+   "domain": "饮食",
+   "vtype": "tea"
+  },
+  "liquor": {
+   "label": "酒",
+   "kind": "drink",
+   "subdomain": "饮品",
+   "domain": "饮食",
+   "vtype": "liquor"
+  },
+  "juice": {
+   "label": "果汁",
+   "kind": "drink",
+   "subdomain": "饮品",
+   "domain": "饮食",
+   "vtype": "juice"
+  },
+  "soda": {
+   "label": "汽水",
+   "kind": "drink",
+   "subdomain": "饮品",
+   "domain": "饮食",
+   "vtype": "soda"
+  },
+  "yogurt": {
+   "label": "酸奶",
+   "kind": "drink",
+   "subdomain": "饮品",
+   "domain": "饮食",
+   "vtype": "yogurt"
+  },
+  "snack": {
+   "label": "小吃",
+   "kind": "food",
+   "subdomain": "零食",
+   "domain": "饮食",
+   "vtype": "snack"
+  },
+  "staple": {
+   "label": "主食",
+   "kind": "food",
+   "subdomain": "三餐",
+   "domain": "饮食",
+   "vtype": "staple"
+  },
+  "soup": {
+   "label": "汤",
+   "kind": "food",
+   "subdomain": "三餐",
+   "domain": "饮食",
+   "vtype": "soup"
+  },
+  "dessert": {
+   "label": "甜点",
+   "kind": "food",
+   "subdomain": "零食",
+   "domain": "饮食",
+   "vtype": "dessert"
+  },
+  "snack_food": {
+   "label": "零食",
+   "kind": "food",
+   "subdomain": "零食",
+   "domain": "饮食",
+   "vtype": "snack_food"
+  },
+  "instant_noodle": {
+   "label": "泡面",
+   "kind": "food",
+   "subdomain": "三餐",
+   "domain": "饮食",
+   "vtype": "instant_noodle"
+  },
+  "condiment": {
+   "label": "蘸料",
+   "kind": "food",
+   "subdomain": "佐料",
+   "domain": "饮食",
+   "vtype": "condiment"
+  },
+  "soup_ingredient": {
+   "label": "炖汤料",
+   "kind": "food",
+   "subdomain": "佐料",
+   "domain": "饮食",
+   "vtype": "soup_ingredient"
+  },
+  "breakfast": {
+   "label": "早餐",
+   "kind": "food",
+   "subdomain": "三餐",
+   "domain": "饮食",
+   "vtype": "breakfast"
+  },
+  "late_night": {
+   "label": "夜宵",
+   "kind": "food",
+   "subdomain": "三餐",
+   "domain": "饮食",
+   "vtype": "late_night"
+  },
+  "hotpot_base": {
+   "label": "火锅底料",
+   "kind": "food",
+   "subdomain": "佐料",
+   "domain": "饮食",
+   "vtype": "hotpot_base"
+  },
+  "bbq": {
+   "label": "烧烤",
+   "kind": "food",
+   "subdomain": "外食",
+   "domain": "饮食",
+   "vtype": "bbq"
+  },
+  "takeout": {
+   "label": "外卖",
+   "kind": "food",
+   "subdomain": "外食",
+   "domain": "饮食",
+   "vtype": "takeout"
+  },
+  "home_dish": {
+   "label": "家常菜",
+   "kind": "food",
+   "subdomain": "三餐",
+   "domain": "饮食",
+   "vtype": "home_dish"
+  },
+  "seafood": {
+   "label": "海鲜",
+   "kind": "food",
+   "subdomain": "口感",
+   "domain": "饮食",
+   "vtype": "seafood"
+  },
+  "meat": {
+   "label": "肉类",
+   "kind": "food",
+   "subdomain": "口感",
+   "domain": "饮食",
+   "vtype": "meat"
+  },
+  "dairy": {
+   "label": "乳制品",
+   "kind": "food",
+   "subdomain": "口感",
+   "domain": "饮食",
+   "vtype": "dairy"
+  },
+  "bakery": {
+   "label": "面包",
+   "kind": "food",
+   "subdomain": "零食",
+   "domain": "饮食",
+   "vtype": "bakery"
+  },
+  "street_food": {
+   "label": "街边小吃",
+   "kind": "food",
+   "subdomain": "外食",
+   "domain": "饮食",
+   "vtype": "street_food"
+  },
+  "restaurant": {
+   "label": "餐馆",
+   "kind": "place",
+   "subdomain": "外食",
+   "domain": "饮食",
+   "vtype": "restaurant"
+  },
+  "cuisine": {
+   "label": "菜系",
+   "kind": "trait",
+   "subdomain": "外食",
+   "domain": "饮食",
+   "vtype": "cuisine"
+  },
+  "nut": {
+   "label": "干果",
+   "kind": "food",
+   "subdomain": "零食",
+   "domain": "饮食",
+   "vtype": "nut"
+  },
+  "ice_cream": {
+   "label": "冰品",
+   "kind": "food",
+   "subdomain": "零食",
+   "domain": "饮食",
+   "vtype": "ice_cream"
+  },
+  "bento": {
+   "label": "便当",
+   "kind": "food",
+   "subdomain": "三餐",
+   "domain": "饮食",
+   "vtype": "bento"
+  },
+  "drinking_snack": {
+   "label": "下酒菜",
+   "kind": "food",
+   "subdomain": "外食",
+   "domain": "饮食",
+   "vtype": "drinking_snack"
+  },
+  "porridge": {
+   "label": "粥",
+   "kind": "food",
+   "subdomain": "三餐",
+   "domain": "饮食",
+   "vtype": "porridge"
+  },
+  "dumpling": {
+   "label": "饺子",
+   "kind": "food",
+   "subdomain": "三餐",
+   "domain": "饮食",
+   "vtype": "dumpling"
+  },
+  "noodle": {
+   "label": "面食",
+   "kind": "food",
+   "subdomain": "三餐",
+   "domain": "饮食",
+   "vtype": "noodle"
+  },
+  "spice": {
+   "label": "调味料",
+   "kind": "food",
+   "subdomain": "佐料",
+   "domain": "饮食",
+   "vtype": "spice"
+  },
+  "fruit_dry": {
+   "label": "蜜饯",
+   "kind": "food",
+   "subdomain": "零食",
+   "domain": "饮食",
+   "vtype": "fruit_dry"
+  },
+  "color": {
+   "label": "颜色",
+   "kind": "trait",
+   "subdomain": "审美",
+   "domain": "生活",
+   "vtype": "color"
+  },
+  "pattern": {
+   "label": "图案",
+   "kind": "trait",
+   "subdomain": "审美",
+   "domain": "生活",
+   "vtype": "pattern"
+  },
+  "phone_case": {
+   "label": "手机壳",
+   "kind": "thing",
+   "subdomain": "数码配件",
+   "domain": "生活",
+   "vtype": "phone_case"
+  },
+  "ringtone": {
+   "label": "手机铃声",
+   "kind": "media",
+   "subdomain": "数码配件",
+   "domain": "生活",
+   "vtype": "ringtone"
+  },
+  "wallpaper": {
+   "label": "手机壁纸",
+   "kind": "media",
+   "subdomain": "数码配件",
+   "domain": "生活",
+   "vtype": "wallpaper"
+  },
+  "app_skin": {
+   "label": "输入法皮肤",
+   "kind": "thing",
+   "subdomain": "数码配件",
+   "domain": "生活",
+   "vtype": "app_skin"
+  },
+  "pillow": {
+   "label": "枕头",
+   "kind": "thing",
+   "subdomain": "卧室",
+   "domain": "生活",
+   "vtype": "pillow"
+  },
+  "bedding": {
+   "label": "床品",
+   "kind": "thing",
+   "subdomain": "卧室",
+   "domain": "生活",
+   "vtype": "bedding"
+  },
+  "lamp": {
+   "label": "台灯",
+   "kind": "thing",
+   "subdomain": "家具",
+   "domain": "生活",
+   "vtype": "lamp"
+  },
+  "chair": {
+   "label": "椅子",
+   "kind": "thing",
+   "subdomain": "家具",
+   "domain": "生活",
+   "vtype": "chair"
+  },
+  "sofa": {
+   "label": "沙发",
+   "kind": "thing",
+   "subdomain": "家具",
+   "domain": "生活",
+   "vtype": "sofa"
+  },
+  "desk": {
+   "label": "书桌",
+   "kind": "thing",
+   "subdomain": "家具",
+   "domain": "生活",
+   "vtype": "desk"
+  },
+  "storage": {
+   "label": "收纳用品",
+   "kind": "thing",
+   "subdomain": "家居",
+   "domain": "生活",
+   "vtype": "storage"
+  },
+  "cup": {
+   "label": "水杯",
+   "kind": "thing",
+   "subdomain": "家居",
+   "domain": "生活",
+   "vtype": "cup"
+  },
+  "tableware": {
+   "label": "餐具",
+   "kind": "thing",
+   "subdomain": "家居",
+   "domain": "生活",
+   "vtype": "tableware"
+  },
+  "cookware": {
+   "label": "锅具",
+   "kind": "thing",
+   "subdomain": "家居",
+   "domain": "生活",
+   "vtype": "cookware"
+  },
+  "cleaning_tool": {
+   "label": "清洁工具",
+   "kind": "thing",
+   "subdomain": "家居",
+   "domain": "生活",
+   "vtype": "cleaning_tool"
+  },
+  "laundry_scent": {
+   "label": "洗衣液味道",
+   "kind": "trait",
+   "subdomain": "清洁",
+   "domain": "生活",
+   "vtype": "laundry_scent"
+  },
+  "body_wash": {
+   "label": "沐浴露",
+   "kind": "thing",
+   "subdomain": "清洁",
+   "domain": "生活",
+   "vtype": "body_wash"
+  },
+  "shampoo": {
+   "label": "洗发水",
+   "kind": "thing",
+   "subdomain": "清洁",
+   "domain": "生活",
+   "vtype": "shampoo"
+  },
+  "toothpaste": {
+   "label": "牙膏",
+   "kind": "thing",
+   "subdomain": "清洁",
+   "domain": "生活",
+   "vtype": "toothpaste"
+  },
+  "towel": {
+   "label": "毛巾",
+   "kind": "thing",
+   "subdomain": "清洁",
+   "domain": "生活",
+   "vtype": "towel"
+  },
+  "perfume": {
+   "label": "香水",
+   "kind": "thing",
+   "subdomain": "个护",
+   "domain": "生活",
+   "vtype": "perfume"
+  },
+  "skincare": {
+   "label": "护肤品",
+   "kind": "thing",
+   "subdomain": "个护",
+   "domain": "生活",
+   "vtype": "skincare"
+  },
+  "makeup": {
+   "label": "化妆品",
+   "kind": "thing",
+   "subdomain": "个护",
+   "domain": "生活",
+   "vtype": "makeup"
+  },
+  "clothing": {
+   "label": "衣服",
+   "kind": "thing",
+   "subdomain": "穿搭",
+   "domain": "生活",
+   "vtype": "clothing"
+  },
+  "shoes": {
+   "label": "鞋子",
+   "kind": "thing",
+   "subdomain": "穿搭",
+   "domain": "生活",
+   "vtype": "shoes"
+  },
+  "hat": {
+   "label": "帽子",
+   "kind": "thing",
+   "subdomain": "穿搭",
+   "domain": "生活",
+   "vtype": "hat"
+  },
+  "socks": {
+   "label": "袜子",
+   "kind": "thing",
+   "subdomain": "穿搭",
+   "domain": "生活",
+   "vtype": "socks"
+  },
+  "glasses": {
+   "label": "眼镜",
+   "kind": "thing",
+   "subdomain": "穿搭",
+   "domain": "生活",
+   "vtype": "glasses"
+  },
+  "backpack": {
+   "label": "背包",
+   "kind": "thing",
+   "subdomain": "穿搭",
+   "domain": "生活",
+   "vtype": "backpack"
+  },
+  "wallet": {
+   "label": "钱包",
+   "kind": "thing",
+   "subdomain": "穿搭",
+   "domain": "生活",
+   "vtype": "wallet"
+  },
+  "watch": {
+   "label": "手表",
+   "kind": "thing",
+   "subdomain": "穿搭",
+   "domain": "生活",
+   "vtype": "watch"
+  },
+  "accessory": {
+   "label": "配饰",
+   "kind": "thing",
+   "subdomain": "穿搭",
+   "domain": "生活",
+   "vtype": "accessory"
+  },
+  "keychain": {
+   "label": "钥匙挂件",
+   "kind": "thing",
+   "subdomain": "物件",
+   "domain": "生活",
+   "vtype": "keychain"
+  },
+  "plush": {
+   "label": "玩偶",
+   "kind": "thing",
+   "subdomain": "物件",
+   "domain": "生活",
+   "vtype": "plush"
+  },
+  "desk_decor": {
+   "label": "桌面摆件",
+   "kind": "thing",
+   "subdomain": "物件",
+   "domain": "生活",
+   "vtype": "desk_decor"
+  },
+  "wall_art": {
+   "label": "挂画",
+   "kind": "thing",
+   "subdomain": "物件",
+   "domain": "生活",
+   "vtype": "wall_art"
+  },
+  "umbrella": {
+   "label": "雨伞",
+   "kind": "thing",
+   "subdomain": "物件",
+   "domain": "生活",
+   "vtype": "umbrella"
+  },
+  "stationery": {
+   "label": "文具",
+   "kind": "thing",
+   "subdomain": "学习",
+   "domain": "生活",
+   "vtype": "stationery"
+  },
+  "notebook": {
+   "label": "笔记本",
+   "kind": "thing",
+   "subdomain": "学习",
+   "domain": "生活",
+   "vtype": "notebook"
+  },
+  "pen": {
+   "label": "笔",
+   "kind": "thing",
+   "subdomain": "学习",
+   "domain": "生活",
+   "vtype": "pen"
+  },
+  "plant": {
+   "label": "绿植",
+   "kind": "plant",
+   "subdomain": "兴趣",
+   "domain": "生活",
+   "vtype": "plant"
+  },
+  "flower": {
+   "label": "花",
+   "kind": "plant",
+   "subdomain": "兴趣",
+   "domain": "生活",
+   "vtype": "flower"
+  },
+  "pet_supply": {
+   "label": "宠物用品",
+   "kind": "thing",
+   "subdomain": "宠物",
+   "domain": "生活",
+   "vtype": "pet_supply"
+  },
+  "ritual": {
+   "label": "睡前仪式",
+   "kind": "activity",
+   "subdomain": "作息",
+   "domain": "生活",
+   "vtype": "ritual"
+  },
+  "hobby": {
+   "label": "爱好",
+   "kind": "activity",
+   "subdomain": "兴趣",
+   "domain": "生活",
+   "vtype": "hobby"
+  },
+  "collectible": {
+   "label": "收藏品",
+   "kind": "thing",
+   "subdomain": "兴趣",
+   "domain": "生活",
+   "vtype": "collectible"
+  },
+  "smell": {
+   "label": "喜欢的味道",
+   "kind": "trait",
+   "subdomain": "感官",
+   "domain": "生活",
+   "vtype": "smell"
+  },
+  "season": {
+   "label": "季节",
+   "kind": "trait",
+   "subdomain": "感官",
+   "domain": "生活",
+   "vtype": "season"
+  },
+  "weather": {
+   "label": "天气",
+   "kind": "trait",
+   "subdomain": "感官",
+   "domain": "生活",
+   "vtype": "weather"
+  },
+  "wake_time": {
+   "label": "起床时间",
+   "kind": "time",
+   "subdomain": "作息",
+   "domain": "习惯",
+   "vtype": "wake_time"
+  },
+  "sleep_time": {
+   "label": "入睡时间",
+   "kind": "time",
+   "subdomain": "作息",
+   "domain": "习惯",
+   "vtype": "sleep_time"
+  },
+  "nap": {
+   "label": "午睡习惯",
+   "kind": "activity",
+   "subdomain": "作息",
+   "domain": "习惯",
+   "vtype": "nap"
+  },
+  "commute": {
+   "label": "通勤方式",
+   "kind": "activity",
+   "subdomain": "出行",
+   "domain": "习惯",
+   "vtype": "commute"
+  },
+  "commute_duration": {
+   "label": "通勤时长",
+   "kind": "quantity",
+   "subdomain": "出行",
+   "domain": "习惯",
+   "vtype": "commute_duration"
+  },
+  "exercise": {
+   "label": "锻炼习惯",
+   "kind": "activity",
+   "subdomain": "健康",
+   "domain": "习惯",
+   "vtype": "exercise"
+  },
+  "water": {
+   "label": "喝水习惯",
+   "kind": "quantity",
+   "subdomain": "健康",
+   "domain": "习惯",
+   "vtype": "water"
+  },
+  "cleaning_habit": {
+   "label": "打扫习惯",
+   "kind": "activity",
+   "subdomain": "家务",
+   "domain": "习惯",
+   "vtype": "cleaning_habit"
+  },
+  "shopping_habit": {
+   "label": "购物习惯",
+   "kind": "activity",
+   "subdomain": "消费",
+   "domain": "习惯",
+   "vtype": "shopping_habit"
+  },
+  "note_habit": {
+   "label": "记笔记方式",
+   "kind": "activity",
+   "subdomain": "效率",
+   "domain": "习惯",
+   "vtype": "note_habit"
+  },
+  "weekend_plan": {
+   "label": "周末安排",
+   "kind": "activity",
+   "subdomain": "休闲",
+   "domain": "习惯",
+   "vtype": "weekend_plan"
+  },
+  "stay_up_reason": {
+   "label": "熬夜原因",
+   "kind": "trait",
+   "subdomain": "作息",
+   "domain": "习惯",
+   "vtype": "stay_up_reason"
+  },
+  "morning_hack": {
+   "label": "早起对策",
+   "kind": "activity",
+   "subdomain": "效率",
+   "domain": "习惯",
+   "vtype": "morning_hack"
+  },
+  "focus_way": {
+   "label": "专注方式",
+   "kind": "activity",
+   "subdomain": "效率",
+   "domain": "习惯",
+   "vtype": "focus_way"
+  },
+  "phone_habit": {
+   "label": "手机使用习惯",
+   "kind": "activity",
+   "subdomain": "数码",
+   "domain": "习惯",
+   "vtype": "phone_habit"
+  },
+  "diet_habit": {
+   "label": "饮食习惯",
+   "kind": "activity",
+   "subdomain": "健康",
+   "domain": "习惯",
+   "vtype": "diet_habit"
+  },
+  "pocket_item": {
+   "label": "随身必带",
+   "kind": "thing",
+   "subdomain": "出行",
+   "domain": "习惯",
+   "vtype": "pocket_item"
+  },
+  "break_item": {
+   "label": "放松方式",
+   "kind": "activity",
+   "subdomain": "休闲",
+   "domain": "习惯",
+   "vtype": "break_item"
+  },
+  "family_member": {
+   "label": "家庭成员",
+   "kind": "person",
+   "subdomain": "关系",
+   "domain": "家庭",
+   "vtype": "family_member"
+  },
+  "relative": {
+   "label": "亲戚",
+   "kind": "person",
+   "subdomain": "关系",
+   "domain": "家庭",
+   "vtype": "relative"
+  },
+  "hometown": {
+   "label": "老家",
+   "kind": "place",
+   "subdomain": "地点",
+   "domain": "家庭",
+   "vtype": "hometown"
+  },
+  "family_dish": {
+   "label": "家里常做的菜",
+   "kind": "food",
+   "subdomain": "饮食",
+   "domain": "家庭",
+   "vtype": "family_dish"
+  },
+  "family_tradition": {
+   "label": "家庭传统",
+   "kind": "activity",
+   "subdomain": "活动",
+   "domain": "家庭",
+   "vtype": "family_tradition"
+  },
+  "family_activity": {
+   "label": "家庭活动",
+   "kind": "activity",
+   "subdomain": "活动",
+   "domain": "家庭",
+   "vtype": "family_activity"
+  },
+  "pet": {
+   "label": "宠物",
+   "kind": "animal",
+   "subdomain": "宠物",
+   "domain": "家庭",
+   "vtype": "pet"
+  },
+  "pet_name": {
+   "label": "宠物名字",
+   "kind": "trait",
+   "subdomain": "宠物",
+   "domain": "家庭",
+   "vtype": "pet_name"
+  },
+  "pet_snack": {
+   "label": "宠物零食",
+   "kind": "food",
+   "subdomain": "宠物",
+   "domain": "家庭",
+   "vtype": "pet_snack"
+  },
+  "home_place": {
+   "label": "家里最喜欢待的地方",
+   "kind": "place",
+   "subdomain": "地点",
+   "domain": "家庭",
+   "vtype": "home_place"
+  },
+  "childhood_toy": {
+   "label": "童年玩具",
+   "kind": "thing",
+   "subdomain": "回忆",
+   "domain": "家庭",
+   "vtype": "childhood_toy"
+  },
+  "family_call": {
+   "label": "和家人联系的方式",
+   "kind": "activity",
+   "subdomain": "关系",
+   "domain": "家庭",
+   "vtype": "family_call"
+  },
+  "game": {
+   "label": "游戏",
+   "kind": "media",
+   "subdomain": "偏好",
+   "domain": "游戏",
+   "vtype": "game"
+  },
+  "game_mode": {
+   "label": "游戏模式",
+   "kind": "trait",
+   "subdomain": "玩法",
+   "domain": "游戏",
+   "vtype": "game_mode"
+  },
+  "game_char": {
+   "label": "本命角色",
+   "kind": "trait",
+   "subdomain": "玩法",
+   "domain": "游戏",
+   "vtype": "game_char"
+  },
+  "game_item": {
+   "label": "常用道具",
+   "kind": "thing",
+   "subdomain": "玩法",
+   "domain": "游戏",
+   "vtype": "game_item"
+  },
+  "game_skin": {
+   "label": "游戏皮肤",
+   "kind": "thing",
+   "subdomain": "玩法",
+   "domain": "游戏",
+   "vtype": "game_skin"
+  },
+  "game_platform": {
+   "label": "游戏平台",
+   "kind": "thing",
+   "subdomain": "设备",
+   "domain": "游戏",
+   "vtype": "game_platform"
+  },
+  "game_buddy": {
+   "label": "联机伙伴",
+   "kind": "person",
+   "subdomain": "社交",
+   "domain": "游戏",
+   "vtype": "game_buddy"
+  },
+  "game_mechanic": {
+   "label": "讨厌的游戏机制",
+   "kind": "trait",
+   "subdomain": "偏好",
+   "domain": "游戏",
+   "vtype": "game_mechanic"
+  },
+  "game_level": {
+   "label": "卡关的关卡",
+   "kind": "trait",
+   "subdomain": "经历",
+   "domain": "游戏",
+   "vtype": "game_level"
+  },
+  "game_bgm": {
+   "label": "游戏配乐",
+   "kind": "media",
+   "subdomain": "偏好",
+   "domain": "游戏",
+   "vtype": "game_bgm"
+  },
+  "board_game": {
+   "label": "桌游",
+   "kind": "media",
+   "subdomain": "偏好",
+   "domain": "游戏",
+   "vtype": "board_game"
+  },
+  "game_id": {
+   "label": "游戏 ID",
+   "kind": "trait",
+   "subdomain": "社交",
+   "domain": "游戏",
+   "vtype": "game_id"
+  },
+  "big_event": {
+   "label": "最近的大事",
+   "kind": "trait",
+   "subdomain": "近况",
+   "domain": "事件",
+   "vtype": "big_event"
+  },
+  "trip": {
+   "label": "旅行",
+   "kind": "place",
+   "subdomain": "旅行",
+   "domain": "事件",
+   "vtype": "trip"
+  },
+  "birthday": {
+   "label": "生日安排",
+   "kind": "activity",
+   "subdomain": "纪念日",
+   "domain": "事件",
+   "vtype": "birthday"
+  },
+  "gift": {
+   "label": "收到的礼物",
+   "kind": "thing",
+   "subdomain": "纪念日",
+   "domain": "事件",
+   "vtype": "gift"
+  },
+  "first_meet": {
+   "label": "初次见面",
+   "kind": "trait",
+   "subdomain": "回忆",
+   "domain": "事件",
+   "vtype": "first_meet"
+  },
+  "embarrassing": {
+   "label": "糗事",
+   "kind": "trait",
+   "subdomain": "回忆",
+   "domain": "事件",
+   "vtype": "embarrassing"
+  },
+  "achievement": {
+   "label": "成就",
+   "kind": "trait",
+   "subdomain": "近况",
+   "domain": "事件",
+   "vtype": "achievement"
+  },
+  "wish": {
+   "label": "想做的事",
+   "kind": "trait",
+   "subdomain": "心愿",
+   "domain": "事件",
+   "vtype": "wish"
+  },
+  "regret": {
+   "label": "遗憾",
+   "kind": "trait",
+   "subdomain": "回忆",
+   "domain": "事件",
+   "vtype": "regret"
+  },
+  "memorable_meal": {
+   "label": "难忘的一顿饭",
+   "kind": "food",
+   "subdomain": "回忆",
+   "domain": "事件",
+   "vtype": "memorable_meal"
+  },
+  "small_joy": {
+   "label": "小确幸",
+   "kind": "trait",
+   "subdomain": "近况",
+   "domain": "事件",
+   "vtype": "small_joy"
+  },
+  "milestone": {
+   "label": "人生节点",
+   "kind": "trait",
+   "subdomain": "回忆",
+   "domain": "事件",
+   "vtype": "milestone"
+  },
+  "anniversary": {
+   "label": "纪念日",
+   "kind": "time",
+   "subdomain": "纪念日",
+   "domain": "事件",
+   "vtype": "anniversary"
+  },
+  "industry": {
+   "label": "行业",
+   "kind": "trait",
+   "subdomain": "职业",
+   "domain": "工作学业",
+   "vtype": "industry"
+  },
+  "job": {
+   "label": "岗位",
+   "kind": "trait",
+   "subdomain": "职业",
+   "domain": "工作学业",
+   "vtype": "job"
+  },
+  "work_tool": {
+   "label": "工作工具",
+   "kind": "thing",
+   "subdomain": "工具",
+   "domain": "工作学业",
+   "vtype": "work_tool"
+  },
+  "subject": {
+   "label": "科目",
+   "kind": "trait",
+   "subdomain": "学习",
+   "domain": "工作学业",
+   "vtype": "subject"
+  },
+  "study_plan": {
+   "label": "学习计划",
+   "kind": "activity",
+   "subdomain": "学习",
+   "domain": "工作学业",
+   "vtype": "study_plan"
+  },
+  "office_place": {
+   "label": "上班地点",
+   "kind": "place",
+   "subdomain": "地点",
+   "domain": "工作学业",
+   "vtype": "office_place"
+  },
+  "overtime_reason": {
+   "label": "加班原因",
+   "kind": "trait",
+   "subdomain": "工作",
+   "domain": "工作学业",
+   "vtype": "overtime_reason"
+  },
+  "commute_route": {
+   "label": "通勤路线",
+   "kind": "place",
+   "subdomain": "出行",
+   "domain": "工作学业",
+   "vtype": "commute_route"
+  },
+  "skill": {
+   "label": "擅长的技能",
+   "kind": "trait",
+   "subdomain": "能力",
+   "domain": "工作学业",
+   "vtype": "skill"
+  },
+  "wanted_skill": {
+   "label": "想学的技能",
+   "kind": "trait",
+   "subdomain": "能力",
+   "domain": "工作学业",
+   "vtype": "wanted_skill"
+  },
+  "meeting_habit": {
+   "label": "开会习惯",
+   "kind": "activity",
+   "subdomain": "工作",
+   "domain": "工作学业",
+   "vtype": "meeting_habit"
+  },
+  "desk_item": {
+   "label": "工位上的东西",
+   "kind": "thing",
+   "subdomain": "工作",
+   "domain": "工作学业",
+   "vtype": "desk_item"
+  },
+  "sport": {
+   "label": "运动",
+   "kind": "activity",
+   "subdomain": "运动",
+   "domain": "健康",
+   "vtype": "sport"
+  },
+  "sport_gear": {
+   "label": "运动装备",
+   "kind": "thing",
+   "subdomain": "运动",
+   "domain": "健康",
+   "vtype": "sport_gear"
+  },
+  "symptom": {
+   "label": "小毛病",
+   "kind": "trait",
+   "subdomain": "身体",
+   "domain": "健康",
+   "vtype": "symptom"
+  },
+  "sleep_issue": {
+   "label": "睡眠问题",
+   "kind": "trait",
+   "subdomain": "作息",
+   "domain": "健康",
+   "vtype": "sleep_issue"
+  },
+  "wellness": {
+   "label": "养生方式",
+   "kind": "activity",
+   "subdomain": "保养",
+   "domain": "健康",
+   "vtype": "wellness"
+  },
+  "guilty_food": {
+   "label": "戒不掉的食物",
+   "kind": "food",
+   "subdomain": "饮食",
+   "domain": "健康",
+   "vtype": "guilty_food"
+  },
+  "supplement": {
+   "label": "保健品",
+   "kind": "thing",
+   "subdomain": "保养",
+   "domain": "健康",
+   "vtype": "supplement"
+  },
+  "relax_way": {
+   "label": "解压方式",
+   "kind": "activity",
+   "subdomain": "情绪",
+   "domain": "健康",
+   "vtype": "relax_way"
+  },
+  "checkup": {
+   "label": "体检项目",
+   "kind": "trait",
+   "subdomain": "身体",
+   "domain": "健康",
+   "vtype": "checkup"
+  },
+  "allergy_season": {
+   "label": "过敏季",
+   "kind": "time",
+   "subdomain": "身体",
+   "domain": "健康",
+   "vtype": "allergy_season"
+  },
+  "best_friend": {
+   "label": "最好的朋友",
+   "kind": "person",
+   "subdomain": "关系",
+   "domain": "情感社交",
+   "vtype": "best_friend"
+  },
+  "nickname": {
+   "label": "对朋友的称呼",
+   "kind": "trait",
+   "subdomain": "关系",
+   "domain": "情感社交",
+   "vtype": "nickname"
+  },
+  "chat_topic": {
+   "label": "聊天话题",
+   "kind": "trait",
+   "subdomain": "交流",
+   "domain": "情感社交",
+   "vtype": "chat_topic"
+  },
+  "comfort_way": {
+   "label": "安慰方式",
+   "kind": "activity",
+   "subdomain": "交流",
+   "domain": "情感社交",
+   "vtype": "comfort_way"
+  },
+  "social_activity": {
+   "label": "和朋友一起做的事",
+   "kind": "activity",
+   "subdomain": "活动",
+   "domain": "情感社交",
+   "vtype": "social_activity"
+  },
+  "friend_trait": {
+   "label": "欣赏朋友的地方",
+   "kind": "trait",
+   "subdomain": "关系",
+   "domain": "情感社交",
+   "vtype": "friend_trait"
+  },
+  "social_pressure": {
+   "label": "社交压力",
+   "kind": "trait",
+   "subdomain": "情绪",
+   "domain": "情感社交",
+   "vtype": "social_pressure"
+  },
+  "apology_target": {
+   "label": "想道歉的人",
+   "kind": "person",
+   "subdomain": "关系",
+   "domain": "情感社交",
+   "vtype": "apology_target"
+  },
+  "contact_way": {
+   "label": "联系朋友的方式",
+   "kind": "activity",
+   "subdomain": "交流",
+   "domain": "情感社交",
+   "vtype": "contact_way"
+  },
+  "gift_idea": {
+   "label": "送朋友的礼物",
+   "kind": "thing",
+   "subdomain": "交流",
+   "domain": "情感社交",
+   "vtype": "gift_idea"
+  },
+  "app": {
+   "label": "App",
+   "kind": "thing",
+   "subdomain": "软件",
+   "domain": "财物数码",
+   "vtype": "app"
+  },
+  "phone_model": {
+   "label": "手机型号",
+   "kind": "thing",
+   "subdomain": "设备",
+   "domain": "财物数码",
+   "vtype": "phone_model"
+  },
+  "laptop_model": {
+   "label": "电脑型号",
+   "kind": "thing",
+   "subdomain": "设备",
+   "domain": "财物数码",
+   "vtype": "laptop_model"
+  },
+  "headphone": {
+   "label": "耳机",
+   "kind": "thing",
+   "subdomain": "设备",
+   "domain": "财物数码",
+   "vtype": "headphone"
+  },
+  "keyboard": {
+   "label": "键盘",
+   "kind": "thing",
+   "subdomain": "设备",
+   "domain": "财物数码",
+   "vtype": "keyboard"
+  },
+  "mouse": {
+   "label": "鼠标",
+   "kind": "thing",
+   "subdomain": "设备",
+   "domain": "财物数码",
+   "vtype": "mouse"
+  },
+  "monitor": {
+   "label": "显示器",
+   "kind": "thing",
+   "subdomain": "设备",
+   "domain": "财物数码",
+   "vtype": "monitor"
+  },
+  "keyboard_switch": {
+   "label": "键盘轴体",
+   "kind": "thing",
+   "subdomain": "设备",
+   "domain": "财物数码",
+   "vtype": "keyboard_switch"
+  },
+  "brand": {
+   "label": "品牌",
+   "kind": "trait",
+   "subdomain": "消费",
+   "domain": "财物数码",
+   "vtype": "brand"
+  },
+  "cloud_service": {
+   "label": "云服务",
+   "kind": "thing",
+   "subdomain": "软件",
+   "domain": "财物数码",
+   "vtype": "cloud_service"
+  },
+  "subscription": {
+   "label": "订阅服务",
+   "kind": "thing",
+   "subdomain": "消费",
+   "domain": "财物数码",
+   "vtype": "subscription"
+  },
+  "input_method": {
+   "label": "输入法",
+   "kind": "thing",
+   "subdomain": "软件",
+   "domain": "财物数码",
+   "vtype": "input_method"
+  },
+  "website": {
+   "label": "常用网站",
+   "kind": "thing",
+   "subdomain": "软件",
+   "domain": "财物数码",
+   "vtype": "website"
+  },
+  "password_habit": {
+   "label": "密码习惯",
+   "kind": "trait",
+   "subdomain": "安全",
+   "domain": "财物数码",
+   "vtype": "password_habit"
+  },
+  "gadget": {
+   "label": "数码小物",
+   "kind": "thing",
+   "subdomain": "设备",
+   "domain": "财物数码",
+   "vtype": "gadget"
+  },
+  "cable": {
+   "label": "数据线",
+   "kind": "thing",
+   "subdomain": "设备",
+   "domain": "财物数码",
+   "vtype": "cable"
+  },
+  "city": {
+   "label": "城市",
+   "kind": "place",
+   "subdomain": "地点",
+   "domain": "出行地点",
+   "vtype": "city"
+  },
+  "cafe": {
+   "label": "咖啡馆",
+   "kind": "place",
+   "subdomain": "地点",
+   "domain": "出行地点",
+   "vtype": "cafe"
+  },
+  "scenic": {
+   "label": "景点",
+   "kind": "place",
+   "subdomain": "旅行",
+   "domain": "出行地点",
+   "vtype": "scenic"
+  },
+  "transport": {
+   "label": "出行方式",
+   "kind": "activity",
+   "subdomain": "出行",
+   "domain": "出行地点",
+   "vtype": "transport"
+  },
+  "travel_item": {
+   "label": "旅行必带",
+   "kind": "thing",
+   "subdomain": "旅行",
+   "domain": "出行地点",
+   "vtype": "travel_item"
+  },
+  "business_city": {
+   "label": "出差城市",
+   "kind": "place",
+   "subdomain": "出差",
+   "domain": "出行地点",
+   "vtype": "business_city"
+  },
+  "landmark": {
+   "label": "家附近的地标",
+   "kind": "place",
+   "subdomain": "地点",
+   "domain": "出行地点",
+   "vtype": "landmark"
+  },
+  "mall": {
+   "label": "商场",
+   "kind": "place",
+   "subdomain": "地点",
+   "domain": "出行地点",
+   "vtype": "mall"
+  },
+  "park": {
+   "label": "公园",
+   "kind": "place",
+   "subdomain": "地点",
+   "domain": "出行地点",
+   "vtype": "park"
+  },
+  "bookstore": {
+   "label": "书店",
+   "kind": "place",
+   "subdomain": "地点",
+   "domain": "出行地点",
+   "vtype": "bookstore"
+  },
+  "market": {
+   "label": "菜市场",
+   "kind": "place",
+   "subdomain": "地点",
+   "domain": "出行地点",
+   "vtype": "market"
+  },
+  "gym": {
+   "label": "健身房",
+   "kind": "place",
+   "subdomain": "地点",
+   "domain": "出行地点",
+   "vtype": "gym"
+  },
+  "song": {
+   "label": "歌",
+   "kind": "media",
+   "subdomain": "音乐",
+   "domain": "文娱",
+   "vtype": "song"
+  },
+  "on_repeat_song": {
+   "label": "单曲循环的歌",
+   "kind": "media",
+   "subdomain": "音乐",
+   "domain": "文娱",
+   "vtype": "song"
+  },
+  "artist": {
+   "label": "歌手",
+   "kind": "person",
+   "subdomain": "音乐",
+   "domain": "文娱",
+   "vtype": "artist"
+  },
+  "genre": {
+   "label": "音乐类型",
+   "kind": "trait",
+   "subdomain": "音乐",
+   "domain": "文娱",
+   "vtype": "genre"
+  },
+  "instrument": {
+   "label": "乐器",
+   "kind": "thing",
+   "subdomain": "音乐",
+   "domain": "文娱",
+   "vtype": "instrument"
+  },
+  "movie": {
+   "label": "电影",
+   "kind": "media",
+   "subdomain": "影视",
+   "domain": "文娱",
+   "vtype": "movie"
+  },
+  "tv": {
+   "label": "剧",
+   "kind": "media",
+   "subdomain": "影视",
+   "domain": "文娱",
+   "vtype": "tv"
+  },
+  "anime": {
+   "label": "番剧",
+   "kind": "media",
+   "subdomain": "影视",
+   "domain": "文娱",
+   "vtype": "anime"
+  },
+  "childhood_anime": {
+   "label": "童年动画",
+   "kind": "media",
+   "subdomain": "影视",
+   "domain": "文娱",
+   "vtype": "anime"
+  },
+  "book": {
+   "label": "书",
+   "kind": "media",
+   "subdomain": "阅读",
+   "domain": "文娱",
+   "vtype": "book"
+  },
+  "podcast": {
+   "label": "播客",
+   "kind": "media",
+   "subdomain": "音频",
+   "domain": "文娱",
+   "vtype": "podcast"
+  },
+  "variety": {
+   "label": "综艺",
+   "kind": "media",
+   "subdomain": "影视",
+   "domain": "文娱",
+   "vtype": "variety"
+  },
+  "documentary": {
+   "label": "纪录片",
+   "kind": "media",
+   "subdomain": "影视",
+   "domain": "文娱",
+   "vtype": "documentary"
+  },
+  "writer": {
+   "label": "作家",
+   "kind": "person",
+   "subdomain": "阅读",
+   "domain": "文娱",
+   "vtype": "writer"
+  },
+  "comic": {
+   "label": "漫画",
+   "kind": "media",
+   "subdomain": "阅读",
+   "domain": "文娱",
+   "vtype": "comic"
+  },
+  "idol": {
+   "label": "偶像",
+   "kind": "person",
+   "subdomain": "追星",
+   "domain": "文娱",
+   "vtype": "idol"
+  }
+ },
+ "domain_to_subdomains": {
+  "饮食": [
+   "口味偏好",
+   "饮品",
+   "零食",
+   "三餐",
+   "佐料",
+   "外食",
+   "口感"
+  ],
+  "生活": [
+   "审美",
+   "数码配件",
+   "卧室",
+   "家具",
+   "家居",
+   "清洁",
+   "个护",
+   "穿搭",
+   "物件",
+   "学习",
+   "兴趣",
+   "宠物",
+   "作息",
+   "感官"
+  ],
+  "习惯": [
+   "作息",
+   "出行",
+   "健康",
+   "家务",
+   "消费",
+   "效率",
+   "休闲",
+   "数码"
+  ],
+  "家庭": [
+   "关系",
+   "地点",
+   "饮食",
+   "活动",
+   "宠物",
+   "回忆"
+  ],
+  "游戏": [
+   "偏好",
+   "玩法",
+   "设备",
+   "社交",
+   "经历"
+  ],
+  "事件": [
+   "近况",
+   "旅行",
+   "纪念日",
+   "回忆",
+   "心愿"
+  ],
+  "工作学业": [
+   "职业",
+   "工具",
+   "学习",
+   "地点",
+   "工作",
+   "出行",
+   "能力"
+  ],
+  "健康": [
+   "运动",
+   "身体",
+   "作息",
+   "保养",
+   "饮食",
+   "情绪"
+  ],
+  "情感社交": [
+   "关系",
+   "交流",
+   "活动",
+   "情绪"
+  ],
+  "财物数码": [
+   "软件",
+   "设备",
+   "消费",
+   "安全"
+  ],
+  "出行地点": [
+   "地点",
+   "旅行",
+   "出行",
+   "出差"
+  ],
+  "文娱": [
+   "音乐",
+   "影视",
+   "阅读",
+   "音频",
+   "追星"
+  ]
+ },
+ "aid": {
+  "like_most": {
+   "label_template": "最喜欢的{o}",
+   "question_template": "最让你喜欢的{o}是什么",
+   "archetype": "pref",
+   "kinds": [
+    "food",
+    "drink",
+    "thing",
+    "media",
+    "place",
+    "activity",
+    "animal",
+    "plant",
+    "trait"
+   ],
+   "qualifiable": true,
+   "temporal": false
+  },
+  "hate_most": {
+   "label_template": "最讨厌的{o}",
+   "question_template": "最让你受不了的{o}是什么",
+   "archetype": "pref",
+   "kinds": [
+    "food",
+    "drink",
+    "thing",
+    "media",
+    "place",
+    "activity",
+    "trait"
+   ],
+   "qualifiable": true,
+   "temporal": false
+  },
+  "often_keep": {
+   "label_template": "常备的{o}",
+   "question_template": "你常备的{o}是什么",
+   "archetype": "habit",
+   "kinds": [
+    "food",
+    "drink",
+    "thing"
+   ],
+   "qualifiable": true,
+   "temporal": false
+  },
+  "often_go": {
+   "label_template": "常去的{o}",
+   "question_template": "你常去的{o}是哪里",
+   "archetype": "habit",
+   "kinds": [
+    "place"
+   ],
+   "qualifiable": true,
+   "temporal": false
+  },
+  "often_listen": {
+   "label_template": "常听的{o}",
+   "question_template": "你常听的{o}是什么",
+   "archetype": "habit",
+   "kinds": [
+    "media"
+   ],
+   "qualifiable": true,
+   "temporal": false
+  },
+  "often_play": {
+   "label_template": "常玩的{o}",
+   "question_template": "你常玩的{o}是什么",
+   "archetype": "habit",
+   "kinds": [
+    "media",
+    "activity",
+    "thing"
+   ],
+   "qualifiable": true,
+   "temporal": false
+  },
+  "often_eat": {
+   "label_template": "常吃的{o}",
+   "question_template": "你常吃的{o}是什么",
+   "archetype": "habit",
+   "kinds": [
+    "food"
+   ],
+   "qualifiable": true,
+   "temporal": false
+  },
+  "recent": {
+   "label_template": "最近喜欢的{o}",
+   "question_template": "你最近喜欢的{o}是什么",
+   "archetype": "pref",
+   "kinds": [
+    "food",
+    "drink",
+    "thing",
+    "media",
+    "place",
+    "activity",
+    "trait"
+   ],
+   "qualifiable": true,
+   "temporal": true
+  },
+  "childhood": {
+   "label_template": "小时候喜欢的{o}",
+   "question_template": "你小时候喜欢的{o}是什么",
+   "archetype": "pref",
+   "kinds": [
+    "food",
+    "drink",
+    "thing",
+    "media",
+    "place",
+    "activity",
+    "trait",
+    "animal"
+   ],
+   "qualifiable": true,
+   "temporal": true
+  },
+  "want": {
+   "label_template": "一直想要的{o}",
+   "question_template": "你一直想要的{o}是什么",
+   "archetype": "pref",
+   "kinds": [
+    "food",
+    "drink",
+    "thing",
+    "media",
+    "place",
+    "activity"
+   ],
+   "qualifiable": true,
+   "temporal": false
+  },
+  "recommend": {
+   "label_template": "最想推荐的{o}",
+   "question_template": "你最想推荐给别人的{o}是什么",
+   "archetype": "pref",
+   "kinds": [
+    "food",
+    "drink",
+    "media",
+    "place",
+    "thing"
+   ],
+   "qualifiable": true,
+   "temporal": false
+  },
+  "regret_buy": {
+   "label_template": "后悔买的{o}",
+   "question_template": "你后悔买的{o}是什么",
+   "archetype": "possession",
+   "kinds": [
+    "thing",
+    "food",
+    "drink"
+   ],
+   "qualifiable": true,
+   "temporal": false
+  },
+  "using_now": {
+   "label_template": "最近在用的{o}",
+   "question_template": "你最近在用的{o}是什么",
+   "archetype": "possession",
+   "kinds": [
+    "thing",
+    "media"
+   ],
+   "qualifiable": true,
+   "temporal": true
+  },
+  "gift_received": {
+   "label_template": "收到过的{o}",
+   "question_template": "你收到过的{o}是什么",
+   "archetype": "possession",
+   "kinds": [
+    "thing",
+    "food",
+    "place"
+   ],
+   "qualifiable": true,
+   "temporal": false
+  },
+  "gift_give": {
+   "label_template": "送出去的{o}",
+   "question_template": "你送出去的{o}是什么",
+   "archetype": "possession",
+   "kinds": [
+    "thing"
+   ],
+   "qualifiable": true,
+   "temporal": false
+  },
+  "good_at": {
+   "label_template": "擅长的{o}",
+   "question_template": "你擅长的{o}是什么",
+   "archetype": "fact",
+   "kinds": [
+    "activity",
+    "food",
+    "trait"
+   ],
+   "qualifiable": true,
+   "temporal": false
+  },
+  "bad_at": {
+   "label_template": "不擅长的{o}",
+   "question_template": "你不擅长的{o}是什么",
+   "archetype": "fact",
+   "kinds": [
+    "activity",
+    "trait"
+   ],
+   "qualifiable": true,
+   "temporal": false
+  },
+  "plain": {
+   "label_template": "{o}",
+   "question_template": "你的{o}是什么",
+   "archetype": "fact",
+   "kinds": [
+    "time",
+    "quantity",
+    "activity",
+    "trait"
+   ],
+   "qualifiable": true,
+   "temporal": false
+  },
+  "ideal": {
+   "label_template": "理想的{o}",
+   "question_template": "你理想的{o}是什么",
+   "archetype": "pref",
+   "kinds": [
+    "time",
+    "place",
+    "thing",
+    "quantity",
+    "trait"
+   ],
+   "qualifiable": true,
+   "temporal": false
+  },
+  "new_change": {
+   "label_template": "最近换的{o}",
+   "question_template": "你最近换的{o}是什么",
+   "archetype": "possession",
+   "kinds": [
+    "thing",
+    "food",
+    "drink"
+   ],
+   "qualifiable": true,
+   "temporal": true
+  },
+  "weekend": {
+   "label_template": "周末的{o}",
+   "question_template": "你周末的{o}是什么",
+   "archetype": "habit",
+   "kinds": [
+    "place",
+    "activity",
+    "food",
+    "trait"
+   ],
+   "qualifiable": true,
+   "temporal": true
+  },
+  "weekday": {
+   "label_template": "工作日的{o}",
+   "question_template": "你工作日的{o}是什么",
+   "archetype": "habit",
+   "kinds": [
+    "place",
+    "activity",
+    "food",
+    "time",
+    "quantity"
+   ],
+   "qualifiable": true,
+   "temporal": true
+  },
+  "friend_like": {
+   "label_template": "朋友喜欢的{o}",
+   "question_template": "你朋友喜欢的{o}是什么",
+   "archetype": "relation",
+   "kinds": [
+    "food",
+    "drink",
+    "thing",
+    "media",
+    "place",
+    "activity"
+   ],
+   "qualifiable": true,
+   "temporal": false
+  },
+  "family_like": {
+   "label_template": "家里人喜欢的{o}",
+   "question_template": "你家里人喜欢的{o}是什么",
+   "archetype": "relation",
+   "kinds": [
+    "food",
+    "drink",
+    "thing",
+    "media",
+    "place",
+    "activity"
+   ],
+   "qualifiable": true,
+   "temporal": false
+  },
+  "first_time": {
+   "label_template": "第一次接触的{o}",
+   "question_template": "你第一次接触的{o}是什么",
+   "archetype": "event",
+   "kinds": [
+    "food",
+    "drink",
+    "thing",
+    "media",
+    "place",
+    "activity",
+    "person",
+    "time",
+    "quantity",
+    "trait",
+    "animal",
+    "plant"
+   ],
+   "qualifiable": true,
+   "temporal": false
+  },
+  "memorable": {
+   "label_template": "最难忘的{o}",
+   "question_template": "你最难忘的{o}是什么",
+   "archetype": "event",
+   "kinds": [
+    "food",
+    "place",
+    "activity",
+    "media",
+    "thing",
+    "person"
+   ],
+   "qualifiable": true,
+   "temporal": false
+  },
+  "pricey": {
+   "label_template": "最贵的{o}",
+   "question_template": "你买过最贵的{o}是什么",
+   "archetype": "possession",
+   "kinds": [
+    "thing",
+    "food",
+    "drink",
+    "activity"
+   ],
+   "qualifiable": true,
+   "temporal": false
+  },
+  "cheap": {
+   "label_template": "最便宜的{o}",
+   "question_template": "你买过最便宜的{o}是什么",
+   "archetype": "possession",
+   "kinds": [
+    "thing",
+    "food",
+    "drink"
+   ],
+   "qualifiable": true,
+   "temporal": false
+  },
+  "secret": {
+   "label_template": "不想让人知道的{o}",
+   "question_template": "你不想让人知道的{o}是什么",
+   "archetype": "fact",
+   "kinds": [
+    "food",
+    "drink",
+    "thing",
+    "media",
+    "place",
+    "activity",
+    "animal",
+    "plant"
+   ],
+   "qualifiable": true,
+   "temporal": false
+  },
+  "proud": {
+   "label_template": "最拿得出手的{o}",
+   "question_template": "你最拿得出手的{o}是什么",
+   "archetype": "fact",
+   "kinds": [
+    "thing",
+    "activity",
+    "food",
+    "trait"
+   ],
+   "qualifiable": true,
+   "temporal": false
+  },
+  "daily": {
+   "label_template": "每天都用的{o}",
+   "question_template": "你每天都用的{o}是什么",
+   "archetype": "habit",
+   "kinds": [
+    "thing",
+    "media"
+   ],
+   "qualifiable": true,
+   "temporal": true
+  },
+  "rare": {
+   "label_template": "很少碰的{o}",
+   "question_template": "你很少碰的{o}是什么",
+   "archetype": "habit",
+   "kinds": [
+    "thing",
+    "food",
+    "activity",
+    "media"
+   ],
+   "qualifiable": true,
+   "temporal": false
+  }
+ },
+ "archetype_to_aids": {
+  "pref": [
+   "like_most",
+   "hate_most",
+   "recent",
+   "childhood",
+   "want",
+   "recommend",
+   "ideal"
+  ],
+  "habit": [
+   "often_keep",
+   "often_go",
+   "often_listen",
+   "often_play",
+   "often_eat",
+   "weekend",
+   "weekday",
+   "daily",
+   "rare"
+  ],
+  "possession": [
+   "regret_buy",
+   "using_now",
+   "gift_received",
+   "gift_give",
+   "new_change",
+   "pricey",
+   "cheap"
+  ],
+  "fact": [
+   "good_at",
+   "bad_at",
+   "plain",
+   "secret",
+   "proud"
+  ],
+  "relation": [
+   "friend_like",
+   "family_like"
+  ],
+  "event": [
+   "first_time",
+   "memorable"
+  ]
+ },
+ "qualifiers": [
+  [
+   "base",
+   ""
+  ],
+  [
+   "childhood_q",
+   "小时候"
+  ],
+  [
+   "recent_q",
+   "最近"
+  ],
+  [
+   "trip_q",
+   "出差时"
+  ],
+  [
+   "weekend_q",
+   "周末"
+  ],
+  [
+   "holiday_q",
+   "过节时"
+  ],
+  [
+   "broke_q",
+   "手头紧的时候"
+  ],
+  [
+   "busy_q",
+   "特别忙的时候"
+  ],
+  [
+   "student_q",
+   "上学时"
+  ],
+  [
+   "rain_q",
+   "下雨天"
+  ],
+  [
+   "sick_q",
+   "生病的时候"
+  ],
+  [
+   "move_q",
+   "刚搬家那阵"
+  ],
+  [
+   "job_q",
+   "换工作以后"
+  ],
+  [
+   "alone_q",
+   "一个人待着的时候"
+  ],
+  [
+   "happy_q",
+   "心情好的时候"
+  ],
+  [
+   "tired_q",
+   "累的时候"
+  ]
+ ],
+ "qualifier_distribution": {
+  "": 3979,
+  "小时候": 3098,
+  "最近": 3098,
+  "出差时": 1805,
+  "周末": 1805,
+  "过节时": 1805,
+  "手头紧的时候": 846,
+  "特别忙的时候": 1842,
+  "上学时": 3098,
+  "下雨天": 1272,
+  "生病的时候": 1842,
+  "刚搬家那阵": 1805,
+  "换工作以后": 1805,
+  "一个人待着的时候": 1995,
+  "心情好的时候": 2528,
+  "累的时候": 2231
+ },
+ "polarity_pairs": [
+  [
+   "like_most",
+   "hate_most"
+  ],
+  [
+   "good_at",
+   "bad_at"
+  ],
+  [
+   "pricey",
+   "cheap"
+  ],
+  [
+   "gift_received",
+   "gift_give"
+  ],
+  [
+   "daily",
+   "rare"
+  ]
+ ],
+ "polarity_rule": "同 oid 异 aid 是危险兄弟（先查 polarity_pairs）；同 aid 异 oid 才是安全兄弟",
+ "similarity_levels": [
+  [
+   "L0",
+   "同 sid，100%"
+  ],
+  [
+   "L1",
+   "同 aid.oid 异 qualifier（当前读取闸门只生成 @base，L1 需改 allows）"
+  ],
+  [
+   "L2",
+   "同 oid 异 aid（危险：先过极性黑名单）"
+  ],
+  [
+   "L3",
+   "同 aid 异 oid（安全：同一问法换客体）"
+  ],
+  [
+   "L4",
+   "同 subdomain / domain / kind（只兜底，不顶替精确答案）"
+  ]
+ ]
+}
