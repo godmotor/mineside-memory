@@ -677,7 +677,8 @@ final class MemoryRetriever {
             } else {
                 out.removeAll()
             }
-            // 回补档：保留前 8 个摘要块（每块内只渲染相关片段）+ 至多 3 条通过分项词面校验的事件。
+            // 回补档：默认保留前 8 个摘要块（每块内只渲染相关片段）+ 至多 3 条通过分项词面校验的事件。
+            // 第 8 块与首块得分接近时，补充至多 4 个多证据块；额外块每块最多 3 个片段控制 token。
             // 长会话里同一主题常跨多个 8 轮块；3 块槽位会把多跳/汇总题需要的相邻块挤出检索段。
             // 摘要块锚点会把同区间事件带进来，这里再按查询分项（排除说话人姓名）做一次硬过滤，
             // 只留下与问题词面真实相关的事件，避免日期/寒暄类经历凑数。
@@ -715,12 +716,13 @@ final class MemoryRetriever {
             if events.isEmpty, sparseSlotFallback {
                 events = Array(rawEvents.prefix(1))
             }
+            let adaptiveSummaryLimit = Self.adaptiveSummaryBlockLimit(for: summaries)
             if asksRecap {
-                summaries = Array(summaries.prefix(8))
+                summaries = Array(summaries.prefix(adaptiveSummaryLimit))
             } else {
                 summaries = Array(Self.compactSummaryHits(query: query, hits: summaries,
                                                           lexicon: causalLexicon,
-                                                          store: store).prefix(8))
+                                                          store: store).prefix(adaptiveSummaryLimit))
             }
         }
         if compact && Self.containsCJK(query) {
@@ -1383,6 +1385,21 @@ final class MemoryRetriever {
                                                  range: NSRange(location: 0, length: ns.length)) == nil
     }
 
+    private static let defaultSummaryBlockLimit = 8
+    private static let expandedSummaryBlockLimit = 12
+    private static let extraSummaryBlockPieceLimit = 3
+    private static let adaptiveSummaryBlockScoreRatio = 0.5
+
+    private static func adaptiveSummaryBlockLimit(for summaries: [ContextHit]) -> Int {
+        guard summaries.count >= defaultSummaryBlockLimit,
+              let topScore = summaries.first?.score, topScore > 0,
+              summaries[defaultSummaryBlockLimit - 1].score
+                  >= adaptiveSummaryBlockScoreRatio * topScore else {
+            return defaultSummaryBlockLimit
+        }
+        return min(expandedSummaryBlockLimit, summaries.count)
+    }
+
     private static func compactSummaryHits(query: String, hits: [ContextHit],
                                            lexicon: CausalLexicon,
                                            store: MemoryStore) -> [ContextHit] {
@@ -1622,7 +1639,14 @@ final class MemoryRetriever {
             guard let top = scored.first else { return hit }
             var selected: [(piece: CompactPiece, score: Double)] = [(top.piece, top.score)]
             let ratio = index == 0 ? firstBlockRatioThreshold : ratioThreshold
-            let pieceLimit = index == 0 ? firstBlockMaxPieces : maxPieces
+            let pieceLimit: Int
+            if index == 0 {
+                pieceLimit = firstBlockMaxPieces
+            } else if index >= Self.defaultSummaryBlockLimit {
+                pieceLimit = Self.extraSummaryBlockPieceLimit
+            } else {
+                pieceLimit = maxPieces
+            }
             for item in scored.dropFirst() where selected.count < pieceLimit {
                 if item.score > 0, item.score >= ratio * top.score {
                     selected.append((item.piece, item.score))

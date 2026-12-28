@@ -244,13 +244,13 @@ struct SummaryRankingHarness {
               "short summaries render past twelve lines within the unchanged character budget")
         let compactHits = try capacityRetriever.retrieveContext("露营 徒步 游泳 钓鱼", compact: true)
         let compactSummaries = compactHits.filter { $0.kind == .episode }
-        check(compactSummaries.count == 8,
-              "expanded compact context keeps eight summary candidates: \(compactSummaries.count)")
+        check(compactSummaries.count == 12,
+              "adaptive compact context expands to twelve summary candidates: \(compactSummaries.count)")
         check(compactSummaries.first?.selectedText != nil,
               "compact summary carries selected pieces")
         let compactRendered = MemoryPrompt.renderContextContentWithStats(compactHits)
-        check(compactRendered.memorySummaryLines == 8,
-              "expanded compact summary renders eight lines: \(compactRendered.memorySummaryLines)")
+        check(compactRendered.memorySummaryLines == 12,
+              "adaptive compact summary renders twelve lines: \(compactRendered.memorySummaryLines)")
 
         let orderStore = try MemoryStore(path: ":memory:")
         try insert(orderStore, start: 1, end: 8, at: "", text: "1 U:陶艺课让我平静。 2 A:真好。")
