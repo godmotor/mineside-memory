@@ -8,7 +8,7 @@ Mineside Memory 面向角色对话场景的**端侧长期记忆**。核心假设
 2. **每角色隔离**：每个角色一个记忆 SQLite 文件和一个资产 SQLite 文件；`characterId` 不写入行，由文件边界保证隔离。
 3. **可回查、可解释**：画像记录保留原句、来源 ID、版本链；记忆写入保留有效时间、规范文本和来源轮次；检索结果可追溯到 FTS/槽位/分项得分。
 4. **宁可少记，不编造**：闭集槽位找不到就弃权；事件信息不足进 pending 等待窗口；负分支返回“本轮无相关检索结果”。
-5. **长程有界**：旧轮次确定性压缩为摘要并删除原文 `rounds`；提示词只带近窗口原文和固定条数摘要，块大小不随总轮数增长。
+5. **长程有界**：旧轮次封存为有界结构化检索摘要 + 完整原文 episode + 逐句槽位，轮次原文封存后从 `rounds` 删除；提示词只带近窗口原文和固定条数原文 episode，块大小不随总轮数增长。
 
 ## 2. 总体架构（当前实现）
 
@@ -20,7 +20,7 @@ flowchart TB
     R -->|事件句| E["EventExtractor<br/>四槽语法 + 例外 + pending"]
     F --> MS["MemoryStore (SQLite)<br/>facts / events / summaries / rounds"]
     E --> MS
-    MS --> SM["MemorySummarizer<br/>每 8 轮确定性摘录"]
+    MS --> SM["MemorySummarizer<br/>每 8 轮结构化摘要 + 原文 episode + 槽位 JSON"]
     SM --> MS
     Q["问题"] --> MR["MemoryRetriever<br/>查询计划 / 槽位闸门 / CJK 分项重排 / 紧凑档"]
     MS --> MR
@@ -41,12 +41,12 @@ flowchart TB
 入口：`MemoryContext.remember(userText:replyText:turn:classifier:recordedAt:)`（`APP/Mineside/Cells/Memory/MemoryContext.swift`）。
 
 1. 轮号取 `store.nextTurn()`（持久化在 `meta.turn_count`，重启不归零）；清理超过 3 轮的 pending 事件。
-2. 原文先写入 `rounds(turn, user_text, assistant_text)`，作为摘要层的输入。
+2. 原文先写入 `rounds(turn, user_text, assistant_text, at)`（`at` 持久化轮次时间戳），作为摘要层的输入与尾部回放 flush 的来源。
 3. 用户文本与助手回复分别进入 `FactExtractor.extract` 和 `EventExtractor.extractWithStatus`。
 4. 抽取结果经 `MemoryRouter.route` 三层互斥判定：`asset > fact > event > 不入库`。事实句只落 `facts`，经历句只落 `events`；如果一句无锚事件包含已经抽取的事实值，放弃事件写入，防止同句串层。
 5. 事实写入 `MemoryStore.upsertOutcome`：同 `slot+entity` 的旧 `current` 改为 `superseded` 并写 `superseded_by` 指向新 `fid`；同日同值幂等重写不产生新行；FTS 同步重写。
 6. 事件写入 `MemoryStore.upsertEvent`：`eid` 由 actor/body/sourceTurn 哈希；没有时间锚的低信息量事件不落库，进入内存 `pendingEvents`。
-7. 写完后执行 `sealOldRounds`：把离开近窗口的整块 8 轮压成摘要，随后从 `rounds` 删除这些轮次原文。只新增摘要，不重写已落库摘要。
+7. 写完后执行 `sealOldRounds`：把离开近窗口的整块 8 轮封成摘要行（`text` 结构化检索陈述 + `episode_text` 完整原文 + `slots_json` 逐句槽位），随后从 `rounds` 删除这些轮次原文。只新增摘要，不重写已落库摘要；回放末尾未离开窗口的轮次可由 `flushTrailingSummaryForReplay` 封存尾部块，避免尾部信息不可检索。
 
 ### 3.2 事实抽取（`FactExtractor.swift`）
 
@@ -92,21 +92,29 @@ flowchart TB
 | `slots` | `sid, label, domain` | 新角色库由 `_dict_template_34854.db` 模板复制，失败回退 `seedSlots` |
 | `events` | `eid, at, actor, text, source_turn, kind, embedding BLOB NULL` | `embedding` 仅为预留列，当前检索走 BM25 |
 | `events_fts` | FTS5 trigram | 事件检索 |
-| `summaries` | `sid, at, from_turn, to_turn, covers_turns, text` | `sid = s<from>_<to>` |
-| `summaries_fts` | FTS5 trigram | 摘要检索 |
-| `rounds` | `turn PRIMARY KEY, user_text, assistant_text` | 摘要输入；封存后删除 |
+| `summaries` | `sid, at, from_turn, to_turn, covers_turns, text, episode_text, user_name, assistant_name, slots_json` | `sid = s<from>_<to>`；`text` 只做结构化检索，`episode_text` 为完整原文，`slots_json` 为逐句槽位 |
+| `summaries_fts` | FTS5 trigram | 摘要检索（索引 `coversTurns + userName + assistantName + text`，不索引 episode，避免长原文拖慢 BM25） |
+| `rounds` | `turn PRIMARY KEY, user_text, assistant_text, at` | 摘要输入；封存后删除；`at` 保存轮次时间戳供日期归一化匹配 |
 | `meta` | `key, value` | 持久化轮号等 |
 
 查询扩展：`MemoryStore.trigrams` 去重滑窗 3-gram（≤24），超限时用英文内容词与 CJK 段抽样补足；`expandedTerms`（因果词表）用 `instr(lower(...))` 字面补召回，置于 BM25 名次之后，不改变 FTS 主排序。
 
-### 3.5 摘要压缩（`MemorySummarizer.swift`）
+### 3.5 摘要封存：结构化检索索引与完整原文 episode（`MemorySummarizer.swift`）
 
-纯函数，不读时钟、不碰数据库。
+纯函数，不读时钟、不碰数据库；一行摘要同时保存三份表示：
 
-- 常量：`windowRounds = 8`、`chunkRounds = 8`、`maxLineChars = 96`、`maxCharsPerSummary = 8*96+7 = 775`。
-- `compress(rounds, existing, at)` 只处理 `coveredTo < round <= last - windowRounds` 的整块 8 轮，避免对已落库文本二次改写；返回新 `Summary`。
-- `digest` 按轮拼 `turn U:...` / `A:...` / `U:... A:...`；双侧预算各半，余额优先补用户；`compact` 优先保留含数字的片段或内容词最多的非 CJK 句子。
-- 结果：摘要行数从 0 随轮数线性增长，但 `<记忆>` 块只取最近 3 条摘要 + 最近 8 轮原文，长程块大小有界（验收台以 120 轮对照验证，见 EVALUATION）。
+| 字段 | 表示 | 用途 |
+|---|---|---|
+| `text` | 逐句结构化陈述，如「奥黛丽对安德鲁表示感谢」「安德鲁会好好照顾狗狗们」 | 仅用于 FTS/BM25 快速召回；**永不渲染** |
+| `episode_text` | 完整未截断的原始对话，保留轮次与 `U:`/`A:` 标记 | 用于 NLP 重排打分与最终渲染 |
+| `slots_json` | 每句 `MemorySentenceSlot`（turn/side/speaker/listener/text/subject/action/object/condition/speechAct/modality/statement） | 主体/动作/客体/条件/句式对齐，参与片段与块重排 |
+
+- 常量：`windowRounds = 8`、`chunkRounds = 8`、`maxLineChars = 96`、`maxStatementChars = 180`、`maxCharsPerSummary = 8*96+7 = 775`。
+- `extractSlots` 逐句/分句抽取：把「我/你」解析为真实说话人/听话人名字，剔除称呼语，分类语气（statement/thanks/acknowledgment/advice/offer/question/commitment/greeting），抽取动作、客体与条件，并生成检索陈述；完整原句保留在 `slot.text`。
+- `buildEpisode` 保留两侧全文与轮次/说话人标记，不截断、不压缩；`structuredText` 去重并按 775 字预算截取结构化陈述，过滤纯问候、语气词和截断碎片。
+- `compress(rounds, existing, at)` 只处理 `coveredTo < round <= last - windowRounds` 的整块 8 轮，不重写已落库摘要；每块 `at` 取块内最后一个非空轮次时间，缺省回退调用参数。`makeSummary` 供尾部回放 flush 复用。
+- `flushTrailingSummaryForReplay(at:)` 把回放结束时仍在近窗口内的尾部轮次封成一条尾部摘要（带完整 episode 与槽位），确保尾部信息进入检索层。
+- 结果：结构化摘要 `text` 随块数线性增长但每块 ≤775 字，`episode_text` 完整归档，旧轮次原文从 `rounds` 删除；`<记忆>` 仍只取最近 3 条摘要 + 最近 8 轮原文，长程块大小有界（验收台以 120 轮对照验证，见 EVALUATION）。
 
 ## 4. 检索、重排与提示词
 
@@ -120,20 +128,25 @@ flowchart TB
    - 存在精确槽位事实时默认只答该事实；仅 `asksDetail` 且无时间询问等条件才放行叙事，或 `datedReportMonth` 同月报告回退。
    - 无精确事实时 `neighborConflict` 阻止跨槽位凑答案：偏好类（同客体反极性/更强偏好/最值遇习惯）拦截；类别类只对正面偏好、非时间问句且满足细化条件放行；`.none` 作为稀疏允许叙事回退。
 3. **事件检索 `retrieveEvents`**：非 CJK 走英文词干+FTS 先验；CJK 走 `retrieveCJKEvents`（FTS 池 + 最近池、摘要重排词、语义扩展、`eventRerankScores`、摘要锚点）。裸时间回顾问题（`isBareMemoryQuestion`）才开时间路，防止“我的生日是什么时候”类问题随便带出无关经历。
-4. **摘要检索 `retrieveSummaries`**：FTS + 最近摘要补足；CJK 路径依赖槽位闸门区分同主题不同槽位，以 `summaryRerankTerms`、`rerankScores`、分项匹配和片段级 `compactSummaryHits` 重排。
-5. **跨层回流**：摘要锚点回传事件检索，事件锚点回传摘要检索，再做叙事月过滤；输出排序事实 → 事件 → 摘要。
+4. **摘要检索 `retrieveSummaries`**：先用结构化 `summaries.text` 走 FTS5/BM25 取 top 200 候选；CJK 路径再用原始 `episode_text` 与 `slots_json` 做 NLP 重排（`summaryRerankTerms`、`rerankScores`、分项匹配、角色/句式注意力、日期匹配、相邻块传播），最后 `compactSummaryHits` 从原文 episode 中选择片段并渲染。
+5. **跨层回流**：摘要锚点回传事件检索，事件锚点回传摘要检索，再做叙事月过滤；输出排序：非紧凑/英文路径保持事实 → 事件 → 摘要，CJK 紧凑路径为事实 → 摘要 → 事件。
 
-### 4.2 CJK 分项重排（`rerankComponents` / `rerankScores`）
+### 4.2 CJK 分项重排、句式注意力与紧凑档（`rerankComponents` / `rerankScores`）
 
-为让“慈善 篮球 比赛”这类多项查询真正按分项覆盖排序：
+检索保持两段式：`store.searchSummaries` 用结构化 `text` 做 FTS5/BM25 取 top 200 候选，随后 NLP 重排使用完整 `episode_text`、`slots_json` 和 `at` 元数据评分；结构化摘要永不渲染，最终输出从完整原文 episode 选句。
 
 - `rerankComponents(query:lexicon:excluding:)` 从查询中取词典分项（`rerankFacetWords` + 因果图节点 + 客体表），剔除说话人姓名/别名和日期词，最长匹配切分（≤8 项）；每项给出标准形与变体。
-- 摘要/事件得分由基础词面项与分项组成：分项覆盖按 `componentCovered` / `componentAdjacency` 计分（相邻分项额外邻接分）；基础词按 IDF 加权、词频饱和 `c/(c+1)`、长度因子与角色/行级覆盖融合。
+- 摘要/事件得分由基础词面项与分项组成：分项覆盖 `componentCovered` / 相邻分项 `componentAdjacency` 计分；基础词按 IDF 加权、词频饱和 `c/(c+1)`、长度因子与行级覆盖融合。块级语义扩展权重 `rerankExpansionFactor = 0.12`（避免常见扩展词压过查询原词）；`localBlend = 0.6` 融合全局/最佳行；角色行对齐倍数 0.2、摘要角色加分 `0.05 × maxWeight × balance`、错位因子 0.6、摘要对齐乘数 `0.85 + 0.15 × balance`；邻接/二跳传播各 0.2。
+- 摘要候选整体先验：非紧凑 `0.2 × maxScore`，紧凑默认 `0.25 × maxScore`；当最高角色注意力与 BM25 首名候选注意力差超过 `0.9` 时，紧凑先验降到 `0.15 × maxScore`，避免 BM25 名次压过带强槽位对齐的答案块。
 - 紧凑档 `compactRetrieval`（默认开启）在 CJK 查询下压缩输出：
   - 事实：只保留槽位约束或 ≤8 字短偏好问句，最多 2 条；
-  - 摘要：`compactSummaryHits` 最多 3 个片段；
-  - 事件：`asksRecap`（裸回顾问题）时不用分项硬过滤；否则 `rerankComponents` 为空时只保留时间/回顾前缀 1 条；有分项时要求匹配数 ≥ `min(3, 分项数)`；槽位稀疏时回退保留 1 条。
-- 效果：LoCoMo 中文召回块 12,273 → 354.4 tokens/题（−97.1%），同时维持 80.13% 有用精度与 97.13% 任一有用覆盖。详细评测见 EVALUATION。
+  - 摘要：保留前 8 个摘要块；`compactSummaryHits` 首块最多 8 个片段、其余块最多 6 个，首块相对阈值 0.10、其余 0.14；片段按相关分数降序（同分按轮次升序）；前 5 块内非问句作答片段若紧邻上一轮/上一摘要块末条为问句，附 `（上文：…）`，每块最多 2 条上文与 2 条问句后作答；
+  - 事件：`asksRecap`（裸回顾问题）时不用分项硬过滤；否则 `rerankComponents` 为空时只保留时间/回顾前缀 1 条；有分项时要求匹配数 ≥ `min(3, 分项数)`；槽位稀疏时回退保留 1 条；
+  - 紧凑 CJK 重排：问句行乘 0.7，行内查询词覆盖 >0.35 时再按覆盖度降 30%；仅纯疑问片段（以 `?/？` 结尾且不含 `。！!`）施加 0.8×maxWeight 疑问惩罚，陈述+问句混合片段不罚；地点/数量/是非/引号类问题对块与最佳行各加 `0.2 × maxWeight`；具体日期条件命中摘要元数据加 `0.6 × maxWeight`；有显式说话人标记时别名不覆盖发言错位；输出摘要先于事件；
+  - 日期归一化：中文数字年月日（如「六月二十七日」「二零二三年」）与英文日期表达（如 `May 23, 2023` / `September 2022`）在查询和条件匹配中统一到 `YYYY年M月D日` 等规范形式，并同时匹配年/年月/完整日期 token；摘要行 `at` 来自持久化轮次时间戳。
+- **句式注意力重排**（仅 CJK 紧凑档）：`buildQueryAttention` 从问句解析主体/动作/客体/条件焦点槽位（条件线索优先，其次宾语疑问词、显式客体、动作、主体），按 `0.55^k` 几何衰减得到第 1~4 位权重 `1.0 / 0.55 / 0.3025 / 0.166`；`roleImplicitObjectInfo` 校验「研究了什么」这类宾语未知句的宾语内容（拒绝“做些研究了”空项）；焦点槽位缺失（焦点动作/主体或客体未知）按 0.85 倍权重扣分，条件缺失不施焦点惩罚；片段/行/块分别加 `0.35` / `0.5` / `0.05`（角色摘要 bonus）× maxWeight × balance，主体错位行乘 0.6；槽位 `slots_json` 也参与片段/块注意力对齐；通用活动问句回退旧覆盖分。
+- **摘要上文补全**：对前 5 个摘要块中非问句作答片段，若同块 `turn-1` 或上一摘要块末条为问句，以 `（上文：…）` 附在作答后，作答仍排首位。
+- 效果（2026-12-28 fair 原始证据回放）：LoCoMo 中文 1,973 可评分题任一金标行可见 **1,821 = 92.30%**、首行 **1,270 = 64.37%**、前三行 **1,630 = 82.62%**、MRR **0.74312**、金标块可见 **1,822 = 92.35%**、首块 **1,276 = 64.67%**、旧摘要片段口径 **1,663 = 84.29%**；平均召回块 2,824.7 字符 / 约 2,121 tokens。详细评测见 EVALUATION。
 
 ### 4.3 提示词装配（`MemoryPrompt.swift`）
 
@@ -142,15 +155,18 @@ flowchart TB
 ```text
 <系统提示与记忆>
   <记忆>
-    <摘要>[第a-b轮] ...</摘要>   // 最多 summariesInBlock = 3 条
+    <原文>
+      [第a-b轮]
+      a 奥黛丽：… / a 安德鲁：…   // 最多 summariesInBlock = 3 条，完整原文 episode
+    </原文>
     ...最近 8 轮原文...          // windowRounds = 8
   </记忆>
-[检索结果]                        // 事实/事件/摘要命中，空时为“（本轮无相关检索结果）”
+[检索结果]                        // 事实/事件/摘要命中（摘要命中渲染完整原文片段），空时为“（本轮无相关检索结果）”
 [问题]
 ```
 
-- `layeredPromptParts` 把 `prefix`（系统+记忆块）和 `tail`（检索+问题）切开，支持在中间插入状态块而不改变前缀 hash；`renderMemoryBlock` 渲染摘要和近窗原文，摘要为空时退化为旧格式。
-- `renderContextContentWithStats` 对事实/事件/摘要分别有字符预算（200 / 800 / 9,492），摘要还按密度 `1/(rank+1)^1.1/成本` 选取后按原排名输出；`summaryRenderText` 只剥离连续轮次标记，保留正文。
+- `layeredPromptParts` 把 `prefix`（系统+记忆块）和 `tail`（检索+问题）切开，支持在中间插入状态块而不改变前缀 hash；`renderMemoryBlock` 用 `episodeRenderText` 渲染 `rawEpisodeText`，把内部轮次标记换成真实说话人名字并保留原文；结构化 `summaries.text` 只进 FTS，永不渲染。
+- `renderContextContentWithStats` 对事实/事件/摘要分别有字符预算（200 / 800 / 9,492），摘要还按密度 `1/(rank+1)^1.1/成本` 选取后按原排名输出；摘要命中输出 `selectedText`（原文 episode 片段）而非结构化摘要。
 - 当历史中存在 `superseded` 命中时追加时间提示（历史记录与当前说法冲突以用户当前说法为准）。
 
 ## 5. 画像子系统（`Profile*` + `ProfileAgent`）
@@ -176,11 +192,11 @@ flowchart TB
 | `memory_slot_extensions.tsv`（355） | manifest SHA 绑定源闭集 | 普通 `like/dislike` 扩展，不改变基础闭集 |
 | `objects_taxonomy.tsv`（222） | 与 Python 同源 | 属性 × 客体组合消解与类别检索 |
 | `value_align.tsv` | 基础资源（注意 `stores/knowledge/kb-pack` 为较新 32,094 条版本） | 值→客体反查 |
-| `causal_lexicon.tsv`（1,005 边） | `DevelopTools/causal_lexicon.py` 生成 | 字面补召回 + 语义多跳重排 |
+| `causal_lexicon.tsv`（3,543 边） | `DevelopTools/causal_lexicon.py` 生成 | 字面补召回 + 语义多跳重排（动作—对象 + 语义关联组） |
 | `word-network/`（C11 索引 + 种子词表） | 索引单测通过；词网关系为 pilot，未接入生产 | 词义/近义/上位关系研究与未来扩展 |
 | 欧拉图自纠错 | 仅设计稿与离线 fixture 生成脚本，无运行时实现 | 未来一致性校验 |
 
-因果词表：`CausalLexicon.expandedTerms` 排除 `semantic_related`，按权重返两端（单字源需权重 1.0 且左右边界安全）；`semanticExpandedTerms` 只在重排/角色变体中使用，BFS ≤2 跳、逐跳衰减 0.6、最小分 0.35，不直接扩大 FTS。
+因果词表：`causal_lexicon.tsv` 当前 3,543 条边（`semantic_related` 3,236、`verb_object` 265、`verb_object_compound` 22、`object_verb` 20）。`CausalLexicon.expandedTerms` 排除 `semantic_related`，按权重返两端（单字源需权重 1.0 且左右边界安全）；`semanticExpandedTerms` 只在重排/角色变体中使用，BFS ≤2 跳、逐跳衰减 0.6、最小分 0.35，不直接扩大 FTS；块级重排扩展系数为 `0.12`。
 
 ## 8. 可信、溯源与可观测
 
@@ -218,7 +234,9 @@ flowchart TB
 - `facts` 同 `slot+entity` 同时刻仅一个 `current`；历史通过 `superseded_by` 可回溯。
 - 闭集外槽位、疑问句、假设句、否定句不写事实；非法组合返回 `.illegal` 而非降级。
 - 事件写入满足四槽语法与例外条件，否则进 pending；pending 最多等待 3 轮。
-- 摘要只整块生成，不重写已存在摘要；`rounds` 中已封存原文被删除。
+- 摘要只整块生成，不重写已存在摘要；每块同时保存结构化检索 `text`、完整原文 `episode_text` 与逐句 `slots_json`；`rounds` 中已封存原文被删除；回放尾部可 flush 尾部块。
+- 结构化摘要 `text` 永不渲染；渲染只来自完整原文 episode（`<原文>` 块与 `[检索结果]` 片段）。
+- 检索保持 FTS5/BM25 取 top 200 候选后进行 NLP 重排；`rounds.at` 与摘要 `at` 持久化时间戳变量参与日期归一化匹配。
 - `<记忆>` 块大小与总轮数无关；检索为空时明确输出“（本轮无相关检索结果）”。
 - 画像库角色/用户不可互开；未授权字段/主体/代词/无来源 base 拒绝写入。
 - 检索不依赖任何在线服务；预留 embedding 列当前为 NULL，不是隐藏成本。

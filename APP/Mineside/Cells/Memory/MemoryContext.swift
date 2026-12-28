@@ -313,6 +313,9 @@ final class MemoryContext {
     private let extractor: FactExtractor
     private let options: MemoryRetriever.Options
     let policy: MemoryPolicy
+    /// 说话人名字（可显式传入；未传时从对话称呼语推断并随摘要/episode 行持久化）。
+    private var userName: String?
+    private var assistantName: String?
     /// 低信息量事件等待窗口：只在内存里等后续轮次补全，不入库、不参与检索。
     private var pendingEvents: [EventExtractor.Pending] = []
 
@@ -334,8 +337,10 @@ final class MemoryContext {
     }
 
     convenience init(characterId: UUID, options: MemoryRetriever.Options = MemoryRetriever.Options(),
-                     policy: MemoryPolicy = .default) throws {
-        try self.init(dbPath: Self.defaultPath(characterId: characterId), options: options, policy: policy)
+                     policy: MemoryPolicy = .default,
+                     userName: String? = nil, assistantName: String? = nil) throws {
+        try self.init(dbPath: Self.defaultPath(characterId: characterId), options: options, policy: policy,
+                      userName: userName, assistantName: assistantName)
     }
 
     /// 记忆库目录（与 `defaultPath` 同一处）。
@@ -347,8 +352,11 @@ final class MemoryContext {
     }
 
     init(dbPath: String, options: MemoryRetriever.Options = MemoryRetriever.Options(),
-         policy: MemoryPolicy = .default) throws {
+         policy: MemoryPolicy = .default,
+         userName: String? = nil, assistantName: String? = nil) throws {
         self.policy = policy
+        self.userName = userName
+        self.assistantName = assistantName
         // 新角色：能复制词典模板就复制（~10 ms），否则退回全量灌（~450 ms）。
         // 这一步必须在 MemoryStore 建库**之前**做——文件都建好了就没法整文件替换。
         do {
@@ -436,9 +444,9 @@ final class MemoryContext {
 
     /// 检索 → 组装完整部署 prompt（`<记忆>` + `[检索结果]` + `[问题]`）。
     ///
-    /// `<记忆>` 块自本轮起是**「摘要（旧）+ 近窗口原文」**：旧轮次只留要点，
-    /// 近 `policy.windowRounds` 轮保留原文。块大小因此与总轮数**无关**——
-    /// 这是长程 prompt 有界的落点（判据与推导见 `APP/Tests/MemorySession`）。
+    /// `<记忆>` 块自本轮起是**「近期原文 episode + 近窗口原文」**：历史只渲染完整原文，
+    /// 结构化摘要永不进入 prompt。近期 episode 条数由 `policy.summariesInBlock` 固定，
+    /// 近 `policy.windowRounds` 轮保留原文。
     func preparePrompt(rounds: [MemoryPrompt.Round], question: String) throws -> String {
         let hits = try retriever.retrieveContext(question, compact: policy.compactRetrieval)
         return MemoryPrompt.buildLayeredPrompt(summaries: try summariesForBlock(), rounds: rounds,
@@ -461,7 +469,7 @@ final class MemoryContext {
                                                tokenBudget: options.tokenBudget, trace: trace)
     }
 
-    /// prompt 的「摘要（旧）」块最多带几条（有界的来源：条数由策略定，不随轮数涨）。
+    /// prompt 的「近期原文 episode」块最多带几条（条数由策略固定，不随轮数涨）。
     func summariesForBlock() throws -> [MemoryStore.Summary] {
         guard policy.summariesInBlock > 0 else { return [] }
         return try store.summaries(limit: policy.summariesInBlock)
@@ -495,8 +503,8 @@ final class MemoryContext {
         // 历史回放传入会话时间；实时写入维持原来的本机时钟。
         let at = MemoryStore.isoStamp(recordedAt ?? Date())
         let validFrom = recordedAt.map(MemoryStore.isoDate)
-        // 原文先落 `rounds`：它是摘要的输入，封存那一步才删。
-        try store.upsertRound(turn: t, user: userText, assistant: replyText)
+        // 原文先落 `rounds`：封存时写入完整 episodeText 后才删。
+        try store.upsertRound(turn: t, user: userText, assistant: replyText, at: at)
 
         var n = 0
         // 埋点（`extract` / `store` 两段）：**只读数，不动判定**。
@@ -622,18 +630,28 @@ final class MemoryContext {
     /// **这一步才是「长程不涨内存」**——不删原文的话，压出来的摘要只是额外负担。
     func sealOldRounds(at: String) throws {
         let drafts = try store.rounds().map {
-            MemorySummarizer.Draft(round: $0.turn, user: $0.user, assistant: $0.assistant)
+            MemorySummarizer.Draft(round: $0.turn, user: $0.user, assistant: $0.assistant,
+                                   at: $0.at)
         }
         guard !drafts.isEmpty else { return }
         let existing = try store.summaries(limit: 100_000)
-        // 压缩窗口取「策略窗口」与「prompt 窗口」里小的那个：prompt 只带最近 W 轮原文，
-        // 若压缩窗口比 W 还大，W 到压缩窗口之间的那几轮会既不在 prompt 里、也没被压成摘要——
-        // 静默丢一段，谁都看不见。
+        // 封存窗口取「策略窗口」与「prompt 窗口」里小的那个：prompt 只带最近 W 轮原文，
+        // 超过 W 的旧轮次必须进入 episode/结构化摘要，不能静默丢段。
         var summarizer = policy.summarizer
         summarizer.windowRounds = min(summarizer.windowRounds, policy.windowRounds)
-        let fresh = summarizer.compress(drafts, existing: existing, at: at)
+        let fresh = summarizer.compress(drafts, existing: existing, at: at,
+                                        userName: userName, assistantName: assistantName)
         guard !fresh.isEmpty else { return }
         for s in fresh { try store.upsertSummary(s) }
+        // 记住从本块推断出的真实说话人，后续块与回放尾部沿用。
+        if let latest = fresh.last {
+            if userName == nil || MemorySummarizer.isGenericName(userName ?? "") {
+                userName = latest.userName
+            }
+            if assistantName == nil || MemorySummarizer.isGenericName(assistantName ?? "") {
+                assistantName = latest.assistantName
+            }
+        }
         let coveredTo = (existing + fresh).map(\.toTurn).max() ?? 0
         try store.deleteRounds(upTo: coveredTo)
     }
@@ -644,18 +662,21 @@ final class MemoryContext {
         let existing = try store.summaries(limit: 100_000)
         let coveredTo = existing.map(\.toTurn).max() ?? 0
         let drafts = try store.rounds().map {
-            MemorySummarizer.Draft(round: $0.turn, user: $0.user, assistant: $0.assistant)
+            MemorySummarizer.Draft(round: $0.turn, user: $0.user, assistant: $0.assistant,
+                                   at: $0.at)
         }
         let lastRound = drafts.map(\.round).max() ?? 0
         let cutoff = lastRound - min(policy.summarizer.windowRounds, policy.windowRounds)
         let pending = drafts.filter { $0.round > coveredTo && $0.round <= cutoff }
             .sorted { $0.round < $1.round }
         guard let first = pending.first, let last = pending.last else { return }
-        let text = MemorySummarizer.digest(pending, maxLineChars: policy.summarizer.maxLineChars)
-        try store.upsertSummary(MemoryStore.Summary(
-            sid: MemorySummarizer.sid(from: first.round, to: last.round),
-            at: at, fromTurn: first.round, toTurn: last.round,
-            coversTurns: "\(first.round)-\(last.round)", text: text))
+        let names = MemorySummarizer.resolveNames(explicitUser: userName,
+                                                   explicitAssistant: assistantName,
+                                                   existing: existing, drafts: pending)
+        let summary = MemorySummarizer.makeSummary(
+            pending, at: last.at.isEmpty ? at : last.at, fromTurn: first.round, toTurn: last.round,
+            userName: names.user, assistantName: names.assistant)
+        try store.upsertSummary(summary)
         try store.deleteRounds(upTo: last.round)
     }
 

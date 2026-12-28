@@ -84,19 +84,71 @@ enum MemoryPrompt {
 
     // MARK: - 分层记忆（摘要（旧）+ 近窗口原文）
 
-    /// `<记忆>` 块的**正文**：旧轮次的摘要在前，近窗口原文在后。
-    ///
-    /// 这里是 `renderInput` 之外**另开的一个函数**，不是把它改掉——
-    /// `renderInput` 是 `selen_format.render_input` 的逐字节镜像（训练-部署-评测同构铁律，
-    /// 仓内有对拍台逐字节比），改它等于改训练格式。分层记忆是**部署侧的取数策略**，
-    /// 两者不是一回事，所以分开。
-    ///
-    /// 摘要为空（对话还短）时输出与旧口径**一模一样**——只有近窗口原文。
+    /// `<记忆>` 块的**正文**：较旧轮次的完整原文 episode 在前，近窗口原文在后。
+    /// 结构化摘要只进检索索引，永不渲染。
     static func renderMemoryBlock(summaries: [MemoryStore.Summary], rounds: [Round]) -> String {
         let roundsTxt = rounds.map { "用户：\($0.user)\n助手：\($0.assistant)\n" }.joined()
         guard !summaries.isEmpty else { return roundsTxt }
-        let lines = summaries.map { "[第\($0.coversTurns)轮] \($0.text)" }.joined(separator: "\n")
-        return "<摘要>\n" + lines + "\n</摘要>\n" + roundsTxt
+        let lines = summaries.map { summary -> String in
+            let body = episodeRenderText(summary.rawEpisodeText,
+                                         userName: summary.userName,
+                                         assistantName: summary.assistantName)
+            return "[第\(summary.coversTurns)轮]\n" + body
+        }.joined(separator: "\n")
+        return "<原文>\n" + lines + "\n</原文>\n" + roundsTxt
+    }
+
+    /// 原文 episode 渲染：只把内部 `turn U:/turn A:` 标记换成真实说话人名字，
+    /// 保留每一轮完整原文；绝不截断、不压缩、不换成结构化摘要。
+    static func episodeRenderText(_ text: String, userName: String, assistantName: String) -> String {
+        let pattern = #"(?:(?<=\s)|^)(\d+)\s+([UA]):"#
+        guard let regex = try? NSRegularExpression(pattern: pattern) else { return text }
+        let ns = text as NSString
+        let matches = regex.matches(in: text, range: NSRange(location: 0, length: ns.length))
+        guard !matches.isEmpty else { return text.trimmingCharacters(in: .whitespacesAndNewlines) }
+        // Only accept a monotonically valid turn sequence; lookalikes in message bodies
+        // (e.g. "3 U: turns") stay untouched as part of the original text.
+        var accepted: [(match: NSTextCheckingResult, turn: Int, side: String)] = []
+        var lastTurn: Int?
+        var lastSide = ""
+        let leading = ns.substring(to: matches[0].range.location)
+        let firstAtBoundary = leading.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+        for (idx, match) in matches.enumerated() {
+            guard match.numberOfRanges >= 3 else { continue }
+            let turnText = ns.substring(with: match.range(at: 1))
+            let side = ns.substring(with: match.range(at: 2))
+            guard let turn = Int(turnText) else { continue }
+            if accepted.isEmpty {
+                guard idx == 0, firstAtBoundary else { continue }
+                accepted.append((match, turn, side))
+                lastTurn = turn
+                lastSide = side
+                continue
+            }
+            let next = turn == lastTurn! + 1
+            let sameTurnAssistant = side == "A" && lastSide == "U" && turn == lastTurn!
+            if next || sameTurnAssistant {
+                accepted.append((match, turn, side))
+                lastTurn = turn
+                lastSide = side
+            }
+        }
+        guard let first = accepted.first else { return text.trimmingCharacters(in: .whitespacesAndNewlines) }
+        var lines: [String] = []
+        let uName = userName.isEmpty ? "用户" : userName
+        let aName = assistantName.isEmpty ? "助手" : assistantName
+        for (i, item) in accepted.enumerated() {
+            let match = item.match
+            let start = match.range.location + match.range.length
+            let end = i + 1 < accepted.count ? accepted[i + 1].match.range.location : ns.length
+            let rawBody = ns.substring(with: NSRange(location: start, length: max(0, end - start)))
+            let body = rawBody.trimmingCharacters(in: .whitespacesAndNewlines)
+            let name = item.side == "U" ? uName : aName
+            lines.append("\(item.turn) \(name)：\(body)")
+        }
+        // Preserve any leading text before the first marker (normally empty).
+        _ = first
+        return lines.joined(separator: "\n")
     }
 
     /// 分层 prompt 的**两段切分**：`prefix` = `system 骨架 + 会话历史`，`tail` = 尾部动态区。
@@ -143,14 +195,10 @@ enum MemoryPrompt {
         return prefix + "\n" + stateBlock + "\n" + tail
     }
 
-    /// 跨层 `[检索结果]` 正文：事实（原有口径）→ 经历 → 摘要，各段**各自**有预算。
-    ///
-    /// 分预算的理由：事实段的 200 字是实测操作点（段长 5 条），不许被经历/摘要挤掉；
-    /// 事件段封顶 800 字（约 12 条经历行），摘要段预算常量 = 12 条满额摘要 + 标签余量；
-    /// 去掉结构标记后实际可容纳约 13 条满额摘要（轮号特别宽时略少），常规长度下可渲染 20+ 条。
-    /// 总增量仍是**常数**，不随轮数涨。原 80 字摘要预算在长摘要下只会渲染第一条，
-    /// 让第二名候选已经召回却进不了 prompt；五条预算也会截掉多跳需要的第 9-12 条。
-    static let defaultSummaryBudget = 12 * MemorySummarizer.maxCharsPerSummary + 192
+    /// 跨层 `[检索结果]` 正文：事实（原有口径）→ 经历 → 原文 episode，各段**各自**有预算。
+    /// 原文 episode 只按整条候选/整句原文打包，不截断任何消息；预算常量沿用每段最宽的打包上限。
+    static let defaultEpisodeBudget = 12 * MemorySummarizer.maxCharsPerSummary + 192
+    static let defaultSummaryBudget = defaultEpisodeBudget
 
     private static let temporalQueryCues = ["什么时候", "何时", "几号", "哪天", "哪一天", "几月", "哪年",
                                             "哪一年", "多久", "几时", "日期", "周几", "星期几", "哪一天"]
@@ -243,7 +291,7 @@ enum MemoryPrompt {
 
     static func renderContextContent(_ hits: [MemoryRetriever.ContextHit], tokenBudget: Int = 200,
                                      eventBudget: Int = 800,
-                                     summaryBudget: Int = MemoryPrompt.defaultSummaryBudget,
+                                     summaryBudget: Int = MemoryPrompt.defaultEpisodeBudget,
                                      question: String? = nil,
                                      compressEnglish: Bool = false) -> String {
         renderContextContentWithStats(hits, tokenBudget: tokenBudget, eventBudget: eventBudget,
@@ -318,7 +366,7 @@ enum MemoryPrompt {
     static func renderContextContentWithStats(_ hits: [MemoryRetriever.ContextHit],
                                               tokenBudget: Int = 200,
                                               eventBudget: Int = 800,
-                                              summaryBudget: Int = MemoryPrompt.defaultSummaryBudget,
+                                              summaryBudget: Int = MemoryPrompt.defaultEpisodeBudget,
                                               question: String? = nil,
                                               compressEnglish: Bool = false)
         -> (text: String, factLines: Int, eventLines: Int, memorySummaryLines: Int) {
@@ -335,10 +383,10 @@ enum MemoryPrompt {
         // 先按「排名权重/字符成本」挑出预算内能装的摘要子集，再按原排名顺序输出；
         // 避免长摘要卡住剩余预算时整段低排名却更短的证据被一起挤掉。
         let summarySlots = hits.enumerated().compactMap { index, hit -> (index: Int, line: String, cost: Int)? in
-            guard hit.kind == .summary else { return nil }
-            let rawBody = Self.summaryRenderText(hit.selectedText ?? hit.text)
-            let body = compressEnglish ? Self.summaryCompressEnglish(rawBody) : rawBody
-            let line = "（摘要）\(hit.label) \(body)"
+            guard hit.kind == .episode else { return nil }
+            let rawBody = hit.selectedText ?? Self.episodeRenderText(hit.text, userName: hit.userName,
+                                                                     assistantName: hit.assistantName)
+            let line = "（原文）\(hit.label) \(rawBody)"
             return (index, line, line.count + 1)
         }
         var selectedSummaryLines: [Int: String] = [:]
@@ -371,7 +419,7 @@ enum MemoryPrompt {
                 eventUsed += line.count + 1
                 lines.append(line)
                 eventLines += 1
-            case .summary:
+            case .episode:
                 guard let line = selectedSummaryLines[hitIndex] else { continue }
                 if summaryUsed + line.count + 1 > summaryBudget && summaryUsed > 0 { continue }
                 summaryUsed += line.count + 1

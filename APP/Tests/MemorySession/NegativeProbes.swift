@@ -178,7 +178,7 @@ extension Harness {
             let tag = "\(p.hard ? "硬" : "易")\(p.intent ? "+经历意图" : "")"
             let facts = hits.filter { $0.kind == .fact }
             let events = hits.filter { $0.kind == .event }
-            let summaries = hits.filter { $0.kind == .summary }
+            let summaries = hits.filter { $0.kind == .episode }
             let stat = "hits=\(hits.count)（事实 \(facts.count) / 事件 \(events.count) / 摘要 \(summaries.count)）"
 
             switch p.expect {

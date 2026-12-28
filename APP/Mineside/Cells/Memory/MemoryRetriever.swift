@@ -31,22 +31,28 @@ final class MemoryRetriever {
         enum Kind: String {
             case fact
             case event
-            case summary
+            case episode
         }
         let kind: Kind
         let label: String        // 给人看的一级标签（槽位名 / 时间锚 / 轮次区间）
-        let text: String         // 展开后的一行内容
-        let at: String?          // 事件层/摘要层有；事实层是 valid_from
+        let text: String         // 检索展开内容：episode 层是完整原文，fact/event 层是行内容
+        let at: String?          // 事件层/episode 层有；事实层是 valid_from
         let score: Double
-        /// 事实层这条的 `fid`（事件/摘要层为空串）。
+        /// 事实层这条的 `fid`（事件/episode 层为空串）。
         /// 埋点要它把「喂进 prompt 的哪几条」与 `store.factIds` / `gen.citedFactIds` 对上。
         var fid: String = ""
         /// 只对事实层有意义：这条是历史版本（触发时间冲突提示行）。
         var superseded: Bool = false
-        /// 事件层来源轮次；摘要锚点用它对齐轮次区间。
+        /// 事件层来源轮次；episode 锚点用它对齐轮次区间。
         var sourceTurn: Int? = nil
-        /// 紧凑模式：摘要只保留与问题最相关的片段，渲染端优先用它替代整块摘要。
+        /// 紧凑模式：episode 只保留与问题最相关的原句，渲染端优先用它替代整块原文。
         var selectedText: String? = nil
+        /// episode 的说话人/轮次元数据（用于渲染真实说话人和事件锚点）。
+        var userName: String = ""
+        var assistantName: String = ""
+        var fromTurn: Int = 0
+        var toTurn: Int = 0
+        var slotsJSON: String = "[]"
     }
 
     struct Options {
@@ -456,6 +462,7 @@ final class MemoryRetriever {
             case "七": return 7
             case "八": return 8
             case "九": return 9
+            case "〇", "零", "○": return 0
             default: return nil
             }
         }
@@ -463,6 +470,9 @@ final class MemoryRetriever {
         if chars.count == 1 {
             if chars[0] == "十" { return 10 }
             return digit(chars[0])
+        }
+        if chars.allSatisfy({ digit($0) != nil }) {
+            return Int(String(chars.compactMap { digit($0).map(String.init) }.joined()))
         }
         var total = 0
         var index = 0
@@ -644,9 +654,11 @@ final class MemoryRetriever {
                 }
             }
         }
-        var events = try retrieveEvents(query, limit: eventLimit)
-        var summaries = try retrieveSummaries(query, limit: summaryLimit, eventAnchors: events)
-        events = try retrieveEvents(query, limit: eventLimit, summaryAnchors: summaries)
+        var events = try retrieveEvents(query, limit: eventLimit, compact: compact)
+        var summaries = try retrieveSummaries(query, limit: summaryLimit,
+                                              eventAnchors: events, compact: compact)
+        events = try retrieveEvents(query, limit: eventLimit, summaryAnchors: summaries,
+                                    compact: compact)
         if let month = narrativeMonth {
             events = events.filter { $0.at?.hasPrefix(month) == true }
             summaries = summaries.filter { $0.at?.hasPrefix(month) == true }
@@ -665,12 +677,15 @@ final class MemoryRetriever {
             } else {
                 out.removeAll()
             }
-            // 中等档：保留前 3 个摘要块（每块内只渲染相关片段）+ 至多 3 条通过分项词面校验的事件。
+            // 回补档：保留前 8 个摘要块（每块内只渲染相关片段）+ 至多 3 条通过分项词面校验的事件。
+            // 长会话里同一主题常跨多个 8 轮块；3 块槽位会把多跳/汇总题需要的相邻块挤出检索段。
             // 摘要块锚点会把同区间事件带进来，这里再按查询分项（排除说话人姓名）做一次硬过滤，
             // 只留下与问题词面真实相关的事件，避免日期/寒暄类经历凑数。
             let summaryModels = summaries.map { hit in
-                MemoryStore.Summary(sid: hit.label, at: hit.at ?? "", fromTurn: 0, toTurn: 0,
-                                    coversTurns: hit.label, text: hit.text)
+                MemoryStore.Summary(sid: hit.label, at: hit.at ?? "", fromTurn: hit.fromTurn,
+                                    toTurn: hit.toTurn, coversTurns: hit.label, text: hit.text,
+                                    episodeText: hit.text, userName: hit.userName,
+                                    assistantName: hit.assistantName)
             }
             let compactSpeakerNames = Set(Self.summarySpeakerNames(from: summaryModels))
             let asksTime = ["什么时候", "何时", "几号", "哪天", "哪一天", "几月", "哪年", "哪一年", "多久"]
@@ -701,20 +716,28 @@ final class MemoryRetriever {
                 events = Array(rawEvents.prefix(1))
             }
             if asksRecap {
-                summaries = Array(summaries.prefix(3))
+                summaries = Array(summaries.prefix(8))
             } else {
                 summaries = Array(Self.compactSummaryHits(query: query, hits: summaries,
-                                                          lexicon: causalLexicon).prefix(3))
+                                                          lexicon: causalLexicon,
+                                                          store: store).prefix(8))
             }
         }
-        out.append(contentsOf: events)
-        out.append(contentsOf: summaries)
+        if compact && Self.containsCJK(query) {
+            // CJK 紧凑档事实保持最前，但摘要块通常比单条经历更完整、更可作答，排在事件前让答案优先进入 recall@1。
+            out.append(contentsOf: summaries)
+            out.append(contentsOf: events)
+        } else {
+            out.append(contentsOf: events)
+            out.append(contentsOf: summaries)
+        }
         return out
     }
 
     /// 事件层召回：**关键词路**（BM25 3-gram）+ **时间路**（题面在问"我们聊过什么"时按最新取）。
     func retrieveEvents(_ query: String, limit: Int = 3,
-                        summaryAnchors: [ContextHit] = []) throws -> [ContextHit] {
+                        summaryAnchors: [ContextHit] = [],
+                        compact: Bool = false) throws -> [ContextHit] {
         // 时间路：**只在题面就是在问「我们聊过什么」时**才按最新取（O-17）。
         // 旧实现只看 `hasEventIntent`，而「什么时候」在那张表里 ——
         // 于是「我的生日是什么时候」也会拿到 3 条最近经历（"拿最近经历凑答案"的真实入口）。
@@ -723,7 +746,8 @@ final class MemoryRetriever {
             : Self.hasEventIntent(query)
         if Self.containsCJK(query), !recencyAllowed,
            let reranked = try retrieveCJKEvents(query, limit: limit,
-                                                summaryAnchors: summaryAnchors) {
+                                                summaryAnchors: summaryAnchors,
+                                                compact: compact) {
             return reranked
         }
         var score: [String: Double] = [:]
@@ -809,7 +833,8 @@ final class MemoryRetriever {
     /// 事件层 CJK 重排：与摘要层共用停用词过滤后的字符 n-gram 打分。
     /// 返回 nil 表示没有可用字面分，调用方退回旧 BM25 顺序（保留因果词表桥接）。
     private func retrieveCJKEvents(_ query: String, limit: Int,
-                                   summaryAnchors: [ContextHit] = []) throws -> [ContextHit]? {
+                                   summaryAnchors: [ContextHit] = [],
+                                   compact: Bool = false) throws -> [ContextHit]? {
         let bm = try store.searchEvents(query, expandedTerms: causalLexicon.expandedTerms(for: query),
                                          limit: options.overFetch)
         var candidates: [MemoryStore.Event] = []
@@ -837,7 +862,8 @@ final class MemoryRetriever {
         let terms = Self.summaryRerankTerms(query)
         let expansion = causalLexicon.semanticExpandedTerms(for: query)
         let scored = Self.eventRerankScores(query: query, terms: terms, expansion: expansion,
-                                            events: candidates, lexicon: causalLexicon)
+                                            events: candidates, lexicon: causalLexicon,
+                                            compact: compact)
         let scores = scored.map(\.score)
         guard let maxScore = scores.max(), maxScore > 0 else { return nil }
         let priorWeights = [1.0, 0.5, 0.25]
@@ -846,11 +872,20 @@ final class MemoryRetriever {
         // (e.g. 家人 in a fruit-shopping question) must not pull in an unrelated recent event.
         let fallbackMinScore = 0.5
         var summaryRankByTurn: [Int: Int] = [:]
-        for (rank, hit) in summaryAnchors.enumerated() where hit.kind == .summary {
-            let trimmed = hit.label.replacingOccurrences(of: "第", with: "")
-                .replacingOccurrences(of: "轮", with: "")
-            let parts = trimmed.split(separator: "-")
-            guard parts.count == 2, let f = Int(parts[0]), let t = Int(parts[1]) else { continue }
+        for (rank, hit) in summaryAnchors.enumerated() where hit.kind == .episode {
+            let f: Int
+            let t: Int
+            if hit.fromTurn > 0 && hit.toTurn >= hit.fromTurn {
+                f = hit.fromTurn
+                t = hit.toTurn
+            } else {
+                let trimmed = hit.label.replacingOccurrences(of: "第", with: "")
+                    .replacingOccurrences(of: "轮", with: "")
+                let parts = trimmed.split(separator: "-")
+                guard parts.count == 2, let pf = Int(parts[0]), let pt = Int(parts[1]) else { continue }
+                f = pf
+                t = pt
+            }
             for turn in f...t where summaryRankByTurn[turn] == nil || rank < summaryRankByTurn[turn]! {
                 summaryRankByTurn[turn] = rank
             }
@@ -889,6 +924,24 @@ final class MemoryRetriever {
         }
     }
 
+    /// 用完整原文 episode 作为重排/角色/条件判断的唯一文本；结构化摘要只留在 FTS 索引。
+    private static func scoringSummary(_ summary: MemoryStore.Summary) -> MemoryStore.Summary {
+        var copy = summary
+        copy.text = summary.rawEpisodeText
+        return copy
+    }
+
+    private static func episodeHit(from summary: MemoryStore.Summary, score: Double) -> ContextHit {
+        var hit = ContextHit(kind: .episode, label: "第\(summary.coversTurns)轮",
+                             text: summary.rawEpisodeText, at: summary.at, score: score)
+        hit.userName = summary.userName
+        hit.assistantName = summary.assistantName
+        hit.fromTurn = summary.fromTurn
+        hit.toTurn = summary.toTurn
+        hit.slotsJSON = summary.slotsJSON
+        return hit
+    }
+
     /// 摘要层召回：旧轮次内容**仍然问得回来**的通道（长程有界不代表长程失忆）。
     ///
     /// **这里没有词面阈值**，而这是实测的结果不是偷懒：摘要是一整块文本，
@@ -899,7 +952,8 @@ final class MemoryRetriever {
     /// （见 `specificSlot` 与 `retrieveContext` 里的退让）。实测数字见
     /// `APP/Tests/MemorySession` §17 的打印。
     func retrieveSummaries(_ query: String, limit: Int = 2,
-                           eventAnchors: [ContextHit] = []) throws -> [ContextHit] {
+                           eventAnchors: [ContextHit] = [],
+                           compact: Bool = false) throws -> [ContextHit] {
         let bm = try store.searchSummaries(query, expandedTerms: causalLexicon.expandedTerms(for: query),
                                             limit: options.overFetch)
         // Preserve the established raw-BM25 plus English-word bonus path for non-CJK queries.
@@ -927,18 +981,15 @@ final class MemoryRetriever {
                     if lr != rr { return lr < rr }
                     return lhs.sid < rhs.sid
                 }.prefix(limit).map { item in
-                    ContextHit(kind: .summary, label: "第\(item.summary.coversTurns)轮",
-                               text: item.summary.text, at: item.summary.at,
-                               score: 1.0 / Double(61 + (item.rank ?? 999)))
+                    Self.episodeHit(from: item.summary, score: 1.0 / Double(61 + (item.rank ?? 999)))
                 }
             }
             let scoringSummaries: [MemoryStore.Summary]
             if true {
                 scoringSummaries = candidates.map { item in
-                    MemoryStore.Summary(sid: item.summary.sid, at: item.summary.at,
-                                        fromTurn: item.summary.fromTurn, toTurn: item.summary.toTurn,
-                                        coversTurns: item.summary.coversTurns,
-                                        text: Self.englishStemText(item.summary.text))
+                    var copy = item.summary
+                    copy.text = Self.englishStemText(item.summary.rawEpisodeText)
+                    return copy
                 }
             } else {
                 scoringSummaries = candidates.map(\.summary)
@@ -1014,7 +1065,7 @@ final class MemoryRetriever {
                 var textCache: [String] = []
                 textCache.reserveCapacity(candidates.count)
                 for candidate in candidates {
-                    textCache.append(Self.englishStemTextIfNeeded(candidate.summary.text, stem: true))
+                    textCache.append(Self.englishStemTextIfNeeded(candidate.summary.rawEpisodeText, stem: true))
                 }
                 var termWeight = [Double](repeating: 0, count: terms.count)
                 var totalWeight = 0.0
@@ -1036,7 +1087,7 @@ final class MemoryRetriever {
                 }
             }
             if maxScore > 0, 0.15 > 0, 4 > 0 {
-                let prfTexts = candidates.map { true ? Self.englishStemText($0.summary.text) : $0.summary.text }
+                let prfTexts = candidates.map { true ? Self.englishStemText($0.summary.rawEpisodeText) : $0.summary.rawEpisodeText }
                 let prfCounts = prfTexts.map { Self.englishContentTermCounts($0, stem: true) }
                 let querySet = Set(terms)
                 var prfDf: [String: Int] = [:]
@@ -1136,8 +1187,7 @@ final class MemoryRetriever {
                 return lhs.order < rhs.order
             }
             return ranked.prefix(limit).map { item in
-                ContextHit(kind: .summary, label: "第\(item.summary.coversTurns)轮",
-                           text: item.summary.text, at: item.summary.at, score: item.score)
+                Self.episodeHit(from: item.summary, score: item.score)
             }
         }
 
@@ -1157,16 +1207,20 @@ final class MemoryRetriever {
             }
         }
         guard !candidates.isEmpty else { return [] }
-        let summaries = candidates.map(\.summary)
-        let speakerNames = Self.summarySpeakerNames(from: summaries)
-        let speakerTerms = Self.summarySpeakerTerms(from: summaries)
-        let terms = Self.summaryRerankTerms(query).filter { !speakerTerms.contains($0) }
-        let expansion = causalLexicon.semanticExpandedTerms(for: query)
+        let rawSummaries = candidates.map(\.summary)
+        let summaries = rawSummaries.map(Self.scoringSummary)
+        let speakerNames = Self.summarySpeakerNames(from: rawSummaries)
+        let speakerTerms = Self.summarySpeakerTerms(from: rawSummaries)
         let roleQuery = Self.buildRoleQuery(query: query, speakerNames: speakerNames,
-                                            summaries: summaries, lexicon: causalLexicon)
+                                            summaries: summaries, lexicon: causalLexicon,
+                                            compact: compact)
+        let terms = Self.compactRerankTerms(
+            Self.summaryRerankTerms(query).filter { !speakerTerms.contains($0) },
+            role: roleQuery, compact: compact)
+        let expansion = causalLexicon.semanticExpandedTerms(for: query)
         let scored = Self.summaryRerankScores(query: query, terms: terms, expansion: expansion,
                                               summaries: summaries, roleQuery: roleQuery,
-                                              lexicon: causalLexicon)
+                                              lexicon: causalLexicon, compact: compact)
         let scores = scored.map(\.score)
         guard let maxScore = scores.max(), maxScore > 0 else {
             var seen = Set<String>()
@@ -1174,15 +1228,21 @@ final class MemoryRetriever {
             for (rank, item) in bm.enumerated() {
                 guard seen.insert(item.sid).inserted,
                       let summary = try store.summary(sid: item.sid) else { continue }
-                fallback.append(ContextHit(kind: .summary, label: "第\(summary.coversTurns)轮",
-                                           text: summary.text, at: summary.at,
-                                           score: 1.0 / Double(61 + rank)))
+                fallback.append(Self.episodeHit(from: summary, score: 1.0 / Double(61 + rank)))
                 if fallback.count >= limit { break }
             }
             return fallback
         }
         let priorWeights = [1.0, 0.5, 0.25, 0.125, 0.0625]
-        let priorScale = 0.3 * maxScore
+        // BM25 先验只做接近重排分的决胜项；如果非 BM25 首名候选在角色槽位注意力上
+        // 明显更强，先验必须退让，避免 BM25 名次把带主体/客体/动作对齐的答案压后。
+        let maxRoleAttention = scored.map(\.roleAttention).max() ?? 0
+        var topPriorAttention = 0.0
+        if let topIndex = candidates.indices.first(where: { oldRank[candidates[$0].sid] == 0 }) {
+            topPriorAttention = scored[topIndex].roleAttention
+        }
+        let attentionOverridesPrior = compact && maxRoleAttention - topPriorAttention > 0.9
+        let priorScale = (compact ? (attentionOverridesPrior ? 0.15 : 0.25) : 0.2) * maxScore
         let expansionThreshold = 0.1 * maxScore
         var eventBoost = [Double](repeating: 0, count: candidates.count)
         var hasEventAnchor = [Bool](repeating: false, count: candidates.count)
@@ -1264,8 +1324,7 @@ final class MemoryRetriever {
             return lhs.order < rhs.order
         }
         return ranked.prefix(limit).map { item in
-            ContextHit(kind: .summary, label: "第\(item.summary.coversTurns)轮",
-                       text: item.summary.text, at: item.summary.at, score: item.score)
+            Self.episodeHit(from: item.summary, score: item.score)
         }
     }
 
@@ -1280,6 +1339,11 @@ final class MemoryRetriever {
     private static let compactPieceMarker = try! NSRegularExpression(
         pattern: #"(?:(?<=\s)|^)(\d+)\s+([UA]):"#)
     private static let compactQuestionEnd = try! NSRegularExpression(pattern: #"[？?]\s*$"#)
+
+    private static func summaryLineIsQuestion(_ line: String) -> Bool {
+        let ns = line as NSString
+        return compactQuestionEnd.firstMatch(in: line, range: NSRange(location: 0, length: ns.length)) != nil
+    }
     private static let compactNumberPattern = try! NSRegularExpression(
         pattern: #"\d+|[一二三四五六七八九十百千万两半]+(?:个|次|年|个月|月|周|天|日|号|小时|分钟|岁|人|位|只|条|本|张|件|场|杯|份|项|段|群|家|辆|首|部|幅)"#)
     private static let compactYesNoPattern = try! NSRegularExpression(
@@ -1304,19 +1368,55 @@ final class MemoryRetriever {
         return out
     }
 
+    private static func compactPieceIsQuestion(_ text: String) -> Bool {
+        let ns = text as NSString
+        return compactQuestionEnd.firstMatch(in: text,
+                                             range: NSRange(location: 0, length: ns.length)) != nil
+    }
+
+    private static let compactDeclarativeStop = try! NSRegularExpression(pattern: #"[。！!]"#)
+
+    private static func compactPieceIsPureQuestion(_ text: String) -> Bool {
+        guard compactPieceIsQuestion(text) else { return false }
+        let ns = text as NSString
+        return compactDeclarativeStop.firstMatch(in: text,
+                                                 range: NSRange(location: 0, length: ns.length)) == nil
+    }
+
     private static func compactSummaryHits(query: String, hits: [ContextHit],
-                                           lexicon: CausalLexicon) -> [ContextHit] {
+                                           lexicon: CausalLexicon,
+                                           store: MemoryStore) -> [ContextHit] {
         guard !hits.isEmpty else { return hits }
+        var previousQuestionByBlockStart: [Int: String] = [:]
+        if let allSummaries = try? store.summaries(limit: 100_000) {
+            var lastQuestionByEndTurn: [Int: String] = [:]
+            for summary in allSummaries {
+                if let last = summaryPieces(summary.rawEpisodeText).last,
+                   compactPieceIsQuestion(last.text) {
+                    lastQuestionByEndTurn[summary.toTurn] = last.text
+                }
+            }
+            for hit in hits {
+                if let first = summaryPieces(hit.text).first,
+                   let question = lastQuestionByEndTurn[first.turn - 1] {
+                    previousQuestionByBlockStart[first.turn] = question
+                }
+            }
+        }
         let summaries = hits.map { hit in
-            MemoryStore.Summary(sid: hit.label, at: hit.at ?? "", fromTurn: 0, toTurn: 0,
-                                coversTurns: hit.label, text: hit.text)
+            MemoryStore.Summary(sid: hit.label, at: hit.at ?? "", fromTurn: hit.fromTurn,
+                                toTurn: hit.toTurn, coversTurns: hit.label, text: hit.text,
+                                episodeText: hit.text, userName: hit.userName,
+                                assistantName: hit.assistantName, slotsJSON: hit.slotsJSON)
         }
         let speakerNames = summarySpeakerNames(from: summaries)
         let speakerTerms = summarySpeakerTerms(from: summaries)
-        let baseTerms = summaryRerankTerms(query).filter { !speakerTerms.contains($0) }
         let expansion = lexicon.semanticExpandedTerms(for: query)
         let roleQuery = buildRoleQuery(query: query, speakerNames: speakerNames,
-                                       summaries: summaries, lexicon: lexicon)
+                                       summaries: summaries, lexicon: lexicon, compact: true)
+        let baseTerms = compactRerankTerms(
+            summaryRerankTerms(query).filter { !speakerTerms.contains($0) },
+            role: roleQuery, compact: true)
         let components = rerankComponents(query: query, lexicon: lexicon,
                                           excluding: Set(speakerNames).union(roleQuery.aliases))
         let compTexts = hits.map { $0.text.lowercased() }
@@ -1376,11 +1476,21 @@ final class MemoryRetriever {
         let questionPenalty = 0.8
         let speakerBonus = 0.2
         let typeBonus = 0.2
-        let ratioThreshold = 0.7
-        let maxPieces = 3
-        return hits.map { hit in
+        let pieceAttentionScale = 0.35
+        let ratioThreshold = 0.14
+        // 首块是落在 recall@1 的摘要块，放宽片段阈值让更多答案片段有机会进入首行；其余块维持 0.4 控制 token。
+        let firstBlockRatioThreshold = 0.1
+        let maxPieces = 6
+        let firstBlockMaxPieces = 8
+        return hits.enumerated().map { index, hit in
             let pieces = summaryPieces(hit.text)
             guard !pieces.isEmpty else { return hit }
+            let hitDateTokens = summaryDateTokens(hit.at ?? "")
+            let hitSlots = MemorySummarizer.decodeSlots(hit.slotsJSON)
+            var slotsByTurnSide: [String: [MemorySentenceSlot]] = [:]
+            for slot in hitSlots {
+                slotsByTurnSide["\(slot.turn)-\(slot.side)", default: []].append(slot)
+            }
             var scored: [(piece: CompactPiece, score: Double)] = []
             for piece in pieces {
                 let low = piece.text.lowercased()
@@ -1419,9 +1529,79 @@ final class MemoryRetriever {
                     let aliasHit = aliases.contains { low.contains($0) }
                     if roleMatch || aliasHit { score += speakerBonus * maxWeight }
                 }
+                let pieceRoleMatch = subjectRoles.contains(String(describing: piece.side).lowercased())
+                let pieceAliasHit = aliases.contains { low.contains($0) }
+                let pieceSHit: Bool = (hasSubject && !subjectRoles.isEmpty) ? (pieceRoleMatch || pieceAliasHit) : true
+                let pieceLineAct = roleQuery.genericActivity ? roleLineHasAction(piece.text) : false
+                var pieceAHit = !roleQuery.actions.isEmpty
+                    && (roleWordsIn(low, variants: roleQuery.actionVariants) || pieceLineAct)
+                let pieceImplicit = roleQuery.attention.objectUnknown
+                    ? roleImplicitObjectInfo(in: piece.text, role: roleQuery) : nil
+                if let pieceImplicit, pieceImplicit.action {
+                    pieceAHit = true
+                }
+                let pieceObjectActive = !roleQuery.objects.isEmpty || roleQuery.attention.objectUnknown
+                let pieceOHit: Bool
+                if roleQuery.attention.objectUnknown {
+                    pieceOHit = pieceImplicit?.object ?? false
+                } else {
+                    pieceOHit = !roleQuery.objects.isEmpty
+                        && (roleWordsIn(low, variants: roleQuery.objectVariants)
+                            || (roleQuery.genericActivity && pieceLineAct
+                                && roleQuery.objects.contains { roleGenericObjects.contains($0) }))
+                }
+                let pieceConditionActive = !roleQuery.condKinds.isEmpty || !roleQuery.conditions.isEmpty
+                let pieceCHit = pieceConditionActive && roleConditionMatch(piece.text, role: roleQuery,
+                                                                           docDateTokens: hitDateTokens,
+                                                                           compact: true)
+                let pieceAtt = roleQuery.attention
+                let pieceFocusPenalty = 0.85
+                let pieceSPen = pieceAtt.focus == "subject" ? pieceFocusPenalty : 0.0
+                let pieceAPen = pieceAtt.focus == "action" ? pieceFocusPenalty : 0.0
+                let pieceOPen = (pieceAtt.focus == "object" && pieceAtt.objectUnknown) ? pieceFocusPenalty : 0.0
+                var pieceSum = 0.0
+                var pieceTotal = 0.0
+                if hasSubject {
+                    pieceTotal += pieceAtt.subjectWeight
+                    pieceSum += pieceSHit ? pieceAtt.subjectWeight : -pieceSPen * pieceAtt.subjectWeight
+                }
+                if !roleQuery.actions.isEmpty {
+                    pieceTotal += pieceAtt.actionWeight
+                    pieceSum += pieceAHit ? pieceAtt.actionWeight : -pieceAPen * pieceAtt.actionWeight
+                }
+                if pieceObjectActive {
+                    pieceTotal += pieceAtt.objectWeight
+                    pieceSum += pieceOHit ? pieceAtt.objectWeight : -pieceOPen * pieceAtt.objectWeight
+                }
+                if pieceConditionActive {
+                    pieceTotal += pieceAtt.conditionWeight
+                    pieceSum += pieceCHit ? pieceAtt.conditionWeight : 0.0
+                }
+                let pieceHasContentSlots = !roleQuery.actions.isEmpty || pieceObjectActive || pieceConditionActive
+                let pieceContentMatched = (!roleQuery.actions.isEmpty && pieceAHit)
+                    || (pieceObjectActive && pieceOHit)
+                    || (pieceConditionActive && pieceCHit)
+                let pieceAttentionOn = pieceAtt.subjectWeight + pieceAtt.actionWeight
+                    + pieceAtt.objectWeight + pieceAtt.conditionWeight > 0
+                var pieceBalance = 0.0
+                if pieceAttentionOn && pieceTotal > 0 && pieceHasContentSlots && pieceContentMatched {
+                    pieceBalance = max(0.0, min(1.0, pieceSum / pieceTotal))
+                }
+                var slotBalance = 0.0
+                if let turnSlots = slotsByTurnSide["\(piece.turn)-\(String(piece.side))"],
+                   !turnSlots.isEmpty {
+                    for slot in turnSlots {
+                        let info = roleSlotAlignment(slot, role: roleQuery,
+                                                     docDateTokens: hitDateTokens, compact: true)
+                        if info.subjectAligned && info.contentHits > 0 && info.totalWeight > 0 {
+                            slotBalance = max(slotBalance, info.attention)
+                        }
+                    }
+                }
+                score += pieceAttentionScale * maxWeight * max(pieceBalance, slotBalance)
                 if asksTime, summaryTimeExpression.firstMatch(in: piece.text, range: range) != nil {
                     score += typeBonus * maxWeight
-                } else if asksPlace, rolePlaceQuestionRegex.firstMatch(in: piece.text, range: range) != nil {
+                } else if asksPlace, rolePlaceQuestionRegexCompact.firstMatch(in: piece.text, range: range) != nil {
                     score += typeBonus * maxWeight
                 } else if asksWhy, rerankWhyPattern.firstMatch(in: piece.text, range: range) != nil {
                     score += typeBonus * maxWeight
@@ -1430,7 +1610,7 @@ final class MemoryRetriever {
                 } else if asksYesNo, compactYesNoPattern.firstMatch(in: piece.text, range: range) != nil {
                     score += typeBonus * maxWeight
                 }
-                if compactQuestionEnd.firstMatch(in: piece.text, range: range) != nil {
+                if compactPieceIsPureQuestion(piece.text) {
                     score -= questionPenalty * maxWeight
                 }
                 scored.append((piece, score))
@@ -1440,15 +1620,70 @@ final class MemoryRetriever {
                 return lhs.piece.turn < rhs.piece.turn
             }
             guard let top = scored.first else { return hit }
-            var selected: [CompactPiece] = [top.piece]
-            for item in scored.dropFirst() where selected.count < maxPieces {
-                if item.score > 0, item.score >= ratioThreshold * top.score {
-                    selected.append(item.piece)
+            var selected: [(piece: CompactPiece, score: Double)] = [(top.piece, top.score)]
+            let ratio = index == 0 ? firstBlockRatioThreshold : ratioThreshold
+            let pieceLimit = index == 0 ? firstBlockMaxPieces : maxPieces
+            for item in scored.dropFirst() where selected.count < pieceLimit {
+                if item.score > 0, item.score >= ratio * top.score {
+                    selected.append((item.piece, item.score))
                 }
             }
-            selected.sort { $0.turn < $1.turn }
+            selected.sort { lhs, rhs in
+                if lhs.score != rhs.score { return lhs.score > rhs.score }
+                return lhs.piece.turn < rhs.piece.turn
+            }
+            func speakerLabel(_ side: Swift.Character) -> String {
+                let name = side == "U" ? hit.userName : hit.assistantName
+                if !name.isEmpty { return name }
+                return side == "U" ? "用户" : "助手"
+            }
+            func renderedPiece(_ piece: CompactPiece) -> String {
+                return "\(piece.turn) \(speakerLabel(piece.side))：\(piece.text)"
+            }
+            var renderedTexts: [String] = []
+            var selectedTurns = Set(selected.map(\.piece.turn))
+            // 前五个摘要块已覆盖主要召回；只给它们补上文，将 8 块全补的 token 增幅从约 25% 压到约 15%。
+            let contextBlockLimit = 5
+            let maxContextsPerBlock = 2
+            let maxAnswersPerBlock = 2
+            var addedContext = 0
+            var addedAnswers = 0
+            let firstTurnInBlock = pieces.first?.turn
+            for item in selected {
+                renderedTexts.append(renderedPiece(item.piece))
+                selectedTurns.insert(item.piece.turn)
+                if index < contextBlockLimit, compactPieceIsQuestion(item.piece.text),
+                   let next = pieces.first(where: { $0.turn == item.piece.turn + 1 }),
+                   next.side != item.piece.side,
+                   !selectedTurns.contains(next.turn), addedAnswers < maxAnswersPerBlock {
+                    renderedTexts.append(renderedPiece(next))
+                    selectedTurns.insert(next.turn)
+                    addedAnswers += 1
+                }
+                guard index < contextBlockLimit, addedContext < maxContextsPerBlock,
+                      !compactPieceIsQuestion(item.piece.text) else { continue }
+                let context: CompactPiece?
+                if let prev = pieces.first(where: { $0.turn == item.piece.turn - 1 }),
+                   prev.side != item.piece.side,
+                   compactPieceIsQuestion(prev.text) {
+                    context = prev
+                } else if item.piece.turn == firstTurnInBlock,
+                          let question = previousQuestionByBlockStart[item.piece.turn] {
+                    context = CompactPiece(turn: item.piece.turn - 1,
+                                           side: item.piece.side == "U" ? "A" : "U",
+                                           text: question)
+                } else {
+                    context = nil
+                }
+                if let context, context.text != item.piece.text,
+                   !selectedTurns.contains(context.turn) {
+                    renderedTexts.append("（上文：\(renderedPiece(context))）")
+                    selectedTurns.insert(context.turn)
+                    addedContext += 1
+                }
+            }
             var copy = hit
-            copy.selectedText = selected.map(\.text).joined(separator: " ")
+            copy.selectedText = renderedTexts.joined(separator: " ")
             return copy
         }
     }
@@ -1535,6 +1770,118 @@ final class MemoryRetriever {
         }
     }
 
+    private static let chineseDateUnitRegex = try! NSRegularExpression(
+        pattern: #"(?<![0-9〇零○一二三四五六七八九十第])([〇零○一二三四五六七八九十]{2,4})年|([〇零○一二三四五六七八九十]{1,2})月|([〇零○一二三四五六七八九十]{1,3})[日号]"#)
+
+    private static let englishMonthNumbers: [String: Int] = [
+        "january": 1, "jan": 1, "february": 2, "feb": 2, "march": 3, "mar": 3,
+        "april": 4, "apr": 4, "may": 5, "june": 6, "jun": 6, "july": 7, "jul": 7,
+        "august": 8, "aug": 8, "september": 9, "sept": 9, "sep": 9,
+        "october": 10, "oct": 10, "november": 11, "nov": 11, "december": 12, "dec": 12,
+    ]
+    private static let englishMonthNames =
+        #"(?:january|february|march|april|may|june|july|august|september|october|november|december|jan|feb|mar|apr|jun|jul|aug|sept|sep|oct|nov|dec)"#
+    private static let englishMonthDayRegex = try! NSRegularExpression(
+        pattern: #"\b("# + englishMonthNames + #")\.?\s+(\d{1,2})(?:st|nd|rd|th)?(?:\s*,?\s*(\d{4}))?\b"#,
+        options: .caseInsensitive)
+    private static let englishDayMonthRegex = try! NSRegularExpression(
+        pattern: #"\b(\d{1,2})(?:st|nd|rd|th)?\s+("# + englishMonthNames + #")\s*,?\s*(\d{4})?\b"#,
+        options: .caseInsensitive)
+    private static let englishMonthYearRegex = try! NSRegularExpression(
+        pattern: #"\b("# + englishMonthNames + #")\.?\s*,?\s*(\d{4})\b"#,
+        options: .caseInsensitive)
+    private static let englishYearOnlyRegex = try! NSRegularExpression(
+        pattern: #"\b(?:in|during|since|from|of|by)\s+((?:19|20)\d{2})\b"#,
+        options: .caseInsensitive)
+
+    private static func englishDateCanonical(month: String, monthRaw: String,
+                                             day: String?, year: String?) -> String {
+        guard let m = englishMonthNumbers[month.lowercased()] else { return "" }
+        // 小写 "may" 多为情态动词；只有首字母大写时才当月份。
+        if month.lowercased() == "may", monthRaw.first?.isUppercase != true { return "" }
+        var out = ""
+        if let year, !year.isEmpty, Int(year) != nil { out += "\(year)年" }
+        out += "\(m)月"
+        if let day, let d = Int(day), (1...31).contains(d) { out += "\(d)日" }
+        return out
+    }
+
+    private static func replaceDateMatches(_ text: String, regex: NSRegularExpression,
+                                           transform: ([String], String) -> String) -> String {
+        let ns = text as NSString
+        let matches = regex.matches(in: text, range: NSRange(location: 0, length: ns.length))
+        guard !matches.isEmpty else { return text }
+        var out = ""
+        var cursor = 0
+        for match in matches {
+            if match.range.location > cursor {
+                out += ns.substring(with: NSRange(location: cursor, length: match.range.location - cursor))
+            }
+            var groups = [String]()
+            for i in 0..<match.numberOfRanges {
+                let r = match.range(at: i)
+                groups.append(r.location == NSNotFound ? "" : ns.substring(with: r))
+            }
+            let canonical = transform(groups, groups.first ?? "")
+            out += canonical.isEmpty ? (groups.first ?? "") : canonical
+            cursor = match.range.location + match.range.length
+        }
+        if cursor < ns.length {
+            out += ns.substring(with: NSRange(location: cursor, length: ns.length - cursor))
+        }
+        return out
+    }
+
+    private static func normalizeEnglishDateExpressions(_ text: String) -> String {
+        var out = replaceDateMatches(text, regex: englishMonthDayRegex) { g, raw in
+            guard g.count >= 4 else { return raw }
+            return englishDateCanonical(month: g[1], monthRaw: raw, day: g[2], year: g[3])
+        }
+        out = replaceDateMatches(out, regex: englishDayMonthRegex) { g, raw in
+            guard g.count >= 3 else { return raw }
+            return englishDateCanonical(month: g[2], monthRaw: g[2], day: g[1], year: g[3])
+        }
+        out = replaceDateMatches(out, regex: englishMonthYearRegex) { g, raw in
+            guard g.count >= 3 else { return raw }
+            return englishDateCanonical(month: g[1], monthRaw: g[1], day: nil, year: g[2])
+        }
+        out = replaceDateMatches(out, regex: englishYearOnlyRegex) { g, raw in
+            guard g.count >= 2, !g[1].isEmpty else { return raw }
+            return "\(g[1])年"
+        }
+        return out
+    }
+
+    private static func normalizeChineseDateTokens(_ text: String) -> String {
+        let ns = text as NSString
+        let matches = chineseDateUnitRegex.matches(in: text, range: NSRange(location: 0, length: ns.length))
+        guard !matches.isEmpty else { return text }
+        var out = ""
+        var cursor = 0
+        for match in matches {
+            if match.range.location > cursor {
+                out += ns.substring(with: NSRange(location: cursor, length: match.range.location - cursor))
+            }
+            if match.range(at: 1).location != NSNotFound {
+                let raw = ns.substring(with: match.range(at: 1))
+                if let v = chineseDateNumber(raw) { out += "\(v)年" } else { out += raw + "年" }
+            } else if match.range(at: 2).location != NSNotFound {
+                let raw = ns.substring(with: match.range(at: 2))
+                if let v = chineseDateNumber(raw) { out += "\(v)月" } else { out += raw + "月" }
+            } else if match.range(at: 3).location != NSNotFound {
+                let raw = ns.substring(with: match.range(at: 3))
+                if let v = chineseDateNumber(raw) { out += "\(v)日" } else { out += raw + "日" }
+            } else {
+                out += ns.substring(with: match.range)
+            }
+            cursor = match.range.location + match.range.length
+        }
+        if cursor < ns.length {
+            out += ns.substring(with: NSRange(location: cursor, length: ns.length - cursor))
+        }
+        return out
+    }
+
     private static func summaryRerankTerms(_ query: String) -> [String] {
         var terms: [String] = []
         var seen = Set<String>()
@@ -1542,7 +1889,7 @@ final class MemoryRetriever {
             guard !token.isEmpty, seen.insert(token).inserted else { return }
             terms.append(token)
         }
-        var replaced = query.lowercased()
+        var replaced = normalizeChineseDateTokens(normalizeEnglishDateExpressions(query).lowercased())
         for word in summaryRerankStopWords where word.count > 1 && replaced.contains(word) {
             replaced = replaced.replacingOccurrences(of: word, with: " ")
         }
@@ -1606,6 +1953,23 @@ final class MemoryRetriever {
         return terms
     }
 
+    private static func compactRerankTerms(_ terms: [String], role: RoleQuery?, compact: Bool) -> [String] {
+        guard compact, let role else { return terms }
+        let actionEnds = Set(role.actions.compactMap { $0.last })
+        let aliasEnds = Set(role.aliases.compactMap { $0.last })
+        let aliasStarts = Set(role.aliases.compactMap { $0.first })
+        let aspect: Set<Swift.Character> = ["了", "着", "过", "的", "地", "得", "吗", "呢", "吧", "啊", "呀"]
+        return terms.filter { term in
+            guard term.count == 2, let first = term.first, let last = term.last else { return true }
+            if aspect.contains(last) && actionEnds.contains(first) { return false }
+            if role.aliases.contains(term) || role.actions.contains(term) || role.objects.contains(term) {
+                return true
+            }
+            if aliasEnds.contains(first) || aliasStarts.contains(last) { return false }
+            return true
+        }
+    }
+
     private static func summaryDateTokens(_ at: String) -> Set<String> {
         let ns = at as NSString
         guard let match = summaryAtPattern.firstMatch(in: at, range: NSRange(location: 0, length: ns.length)),
@@ -1613,7 +1977,7 @@ final class MemoryRetriever {
         let y = summaryIntString(ns.substring(with: match.range(at: 1)))
         let m = summaryIntString(ns.substring(with: match.range(at: 2)))
         let d = summaryIntString(ns.substring(with: match.range(at: 3)))
-        return ["\(y)年", "\(m)月", "\(d)日", "\(y)年\(m)月\(d)日"]
+        return ["\(y)年", "\(m)月", "\(d)日", "\(y)年\(m)月", "\(y)年\(m)月\(d)日"]
     }
 
     private static func summaryIsDateToken(_ token: String) -> Bool {
@@ -1689,6 +2053,7 @@ final class MemoryRetriever {
         let rawText: String
         let lines: [String]
         let dateTokens: Set<String>
+        let slots: [MemorySentenceSlot]
     }
 
     private struct RerankTerm {
@@ -1702,9 +2067,23 @@ final class MemoryRetriever {
         let hasBaseHit: Bool
         let hasTimeBonus: Bool
         let expansionMatchCount: Int
+        let roleAttention: Double
+
+        init(score: Double, hasBaseHit: Bool, hasTimeBonus: Bool,
+             expansionMatchCount: Int, roleAttention: Double = 0.0) {
+            self.score = score
+            self.hasBaseHit = hasBaseHit
+            self.hasTimeBonus = hasTimeBonus
+            self.expansionMatchCount = expansionMatchCount
+            self.roleAttention = roleAttention
+        }
     }
 
+    /// 紧凑片段选择里的语义扩展权重（保留原有 0.6）。
     private static let semanticExpansionFactor = 0.6
+    /// 摘要/事件块级重排里的语义扩展权重。块级语料里常见扩展词会在多个摘要重复命中，
+    /// 0.6 会压过查询中的稀有原词；压低到 0.2 让原词主导，扩展只保留桥接作用。
+    private static let rerankExpansionFactor = 0.12
 
     struct RerankComponent: Equatable {
         let text: String
@@ -1883,7 +2262,7 @@ final class MemoryRetriever {
         for item in expansion {
             let term = item.term.lowercased()
             guard seen.insert(term).inserted else { continue }
-            terms.append(RerankTerm(text: term, factor: item.weight * semanticExpansionFactor,
+            terms.append(RerankTerm(text: term, factor: item.weight * rerankExpansionFactor,
                                     isBase: false))
         }
         return terms
@@ -1891,6 +2270,8 @@ final class MemoryRetriever {
 
     private static let rerankWhyPattern = try! NSRegularExpression(
         pattern: "因为|由于|所以|因此|为了|导致|于是|原因是|这样|才能|之所以")
+    private static let rerankQuotePattern = try! NSRegularExpression(
+        pattern: "《[^》]{1,40}》|「[^」]{1,40}」")
 
     private static func rerankScores(query: String, terms: [RerankTerm],
                                      docs: [RerankDoc], timeBonus: Double = 0.2,
@@ -1902,7 +2283,8 @@ final class MemoryRetriever {
                                      wholeWordMatch: Bool = false,
                                      idfExponent: Double = 1.0,
                                      components: [RerankComponent] = [],
-                                     componentBonus: Double = 0.0) -> [RerankHit] {
+                                     componentBonus: Double = 0.0,
+                                     compact: Bool = false) -> [RerankHit] {
         guard !terms.isEmpty, !docs.isEmpty else {
             return Array(repeating: RerankHit(score: 0.0, hasBaseHit: false, hasTimeBonus: false,
                                               expansionMatchCount: 0), count: docs.count)
@@ -2020,7 +2402,20 @@ final class MemoryRetriever {
         let asksTime = ["什么时候", "何时", "几号", "哪天", "哪一天", "几月", "哪年", "哪一年", "多久"]
             .contains { query.contains($0) }
         let asksWhy = ["为什么", "为何", "原因", "怎么会", "凭什么"].contains { query.contains($0) }
-        let localBlend = 0.35
+        let compactRanking = compact && containsCJK(query)
+        let asksPlace = ["哪里", "哪儿", "在哪", "什么地方", "去哪", "哪座", "哪个城市", "哪个国家", "哪家", "哪个地方"]
+            .contains { query.contains($0) }
+        let asksNum = ["多少", "几个", "几次", "几位", "几岁", "多大", "多长", "多久"].contains { query.contains($0) }
+        let asksYesNo = query.hasSuffix("吗")
+            || ["是否", "有没有", "能不能", "可不可以", "会不会", "愿意"].contains { query.contains($0) }
+        let asksWhich = ["哪些", "哪个", "哪种", "哪类", "哪部", "哪本", "哪首", "哪支", "哪张", "哪件", "哪条", "哪只", "哪场", "哪次"]
+            .contains { query.contains($0) }
+        let totalQueryWeight = max(1e-9, weights.reduce(0, +))
+        let localBlend = 0.6
+        // 紧凑档 CJK 排序：问句/复述行降权，并按问题类型奖励直接含答案形态的块或行。
+        let lineQuestionPenalty = 0.3
+        let lineEchoPenalty = 0.3
+        let answerTypeBonus = 0.2
         var hits = [RerankHit](repeating: RerankHit(score: 0.0, hasBaseHit: false, hasTimeBonus: false,
                                                      expansionMatchCount: 0),
                                count: docs.count)
@@ -2031,24 +2426,55 @@ final class MemoryRetriever {
                 if c > 0 { global += weights[termIndex] * Double(c) / (Double(c) + 1.0) }
             }
             var localBest = 0.0
+            var bestLineRawScore = 0.0
+            var bestLineRawText = ""
             var roleBestCoverage = 0.0
-            let roleLineMultiplier = 0.1
+            var roleBestAttention = -Double.greatestFiniteMagnitude
+            let roleLineMultiplier = 0.2
+            let roleLineAttentionScale = 0.5
             let roleSummaryBonus = 0.05
             let roleMinContent = 0
-            let roleMisalignedLineFactor = 0.8
-            let roleSummaryFactorBase = 0.95
+            let roleMisalignedLineFactor = 0.6
+            let roleSummaryFactorBase = 0.85
             if global > 0 {
                 var roleInfos: [RoleLineInfo] = []
                 for line in docs[docIndex].lines {
                     var lineScore = 0.0
+                    var lineMatchedWeight = 0.0
                     for termIndex in 0..<terms.count where weights[termIndex] > 0 {
                         let c = wholeWordMatch ? summaryCountWholeWordOccurrences(of: terms[termIndex].text, in: line)
                             : summaryCountOccurrences(of: terms[termIndex].text, in: line)
                         if c > 0 {
                             lineScore += weights[termIndex] * Double(c) / (Double(c) + 1.0)
+                            lineMatchedWeight += weights[termIndex]
                         }
                     }
-                    if let role = roleQuery, lineScore > 0 {
+                    if lineScore > bestLineRawScore {
+                        bestLineRawScore = lineScore
+                        bestLineRawText = line
+                    }
+                    if compactRanking {
+                        if line.contains("？") || line.contains("?") {
+                            lineScore *= (1.0 - lineQuestionPenalty)
+                        }
+                        if lineMatchedWeight > 0 {
+                            let cov = lineMatchedWeight / totalQueryWeight
+                            if cov > 0.35 { lineScore *= (1.0 - lineEchoPenalty * cov) }
+                        }
+                    }
+                    var roleContentLine = false
+                    if compactRanking, lineScore <= 0, let role = roleQuery,
+                       role.attention.subjectWeight + role.attention.actionWeight
+                        + role.attention.objectWeight + role.attention.conditionWeight > 0 {
+                        roleContentLine = (!role.actions.isEmpty
+                            && roleWordsIn(line, variants: role.actionVariants))
+                            || (!role.objects.isEmpty
+                                && roleWordsIn(line, variants: role.objectVariants))
+                            || (!role.conditions.isEmpty
+                                && roleWordsIn(line, variants: role.conditionVariants))
+                    }
+                    let evaluateRole = compactRanking ? (lineScore > 0 || roleContentLine) : (lineScore > 0)
+                    if let role = roleQuery, evaluateRole {
                         let baseScore = lineScore
                         let lineNS = line as NSString
                         let mr = roleLinePrefixRegex.firstMatch(in: line, range: NSRange(location: 0, length: lineNS.length))
@@ -2058,21 +2484,41 @@ final class MemoryRetriever {
                         let sHit: Bool
                         if role.hasSubject && !role.subjectRoles.isEmpty {
                             let roleMatch = lineRole.map { role.subjectRoles.contains($0) } ?? true
-                            let aliasHit = role.aliases.contains { line.contains($0) }
-                            let youHit = lineRole.map { !role.subjectRoles.contains($0) && line.contains("你") } ?? false
+                            // 有显式说话人标记时，正文提到别名不能覆盖发言人不一致；紧凑档收紧这一点。
+                            let aliasHit = !compactRanking && role.aliases.contains { line.contains($0) }
+                            // 紧凑档问句已点名主体时，另一方说「你…」不能算主体对齐；
+                            // 双方对话里「你」几乎出现在每一行，会造成大量假阳性角色匹配。
+                            let attentionOn = role.attention.subjectWeight + role.attention.actionWeight
+                                + role.attention.objectWeight + role.attention.conditionWeight > 0
+                            let youHit = (!compactRanking || !attentionOn)
+                                && (lineRole.map { !role.subjectRoles.contains($0) && line.contains("你") } ?? false)
                             sHit = roleMatch || aliasHit || youHit
                         } else {
                             sHit = true
                         }
-                        let lineAct = role.genericActivity ? roleLineHasAction(line) : false
-                        let aHit = !role.actions.isEmpty
+                        var lineAct = role.genericActivity ? roleLineHasAction(line) : false
+                        var aHit = !role.actions.isEmpty
                             && (roleWordsIn(line, variants: role.actionVariants) || lineAct)
-                        let oHit = !role.objects.isEmpty
-                            && (roleWordsIn(line, variants: role.objectVariants)
-                                || (role.genericActivity && lineAct
-                                    && role.objects.contains { roleGenericObjects.contains($0) }))
-                        let cHit = (!role.condKinds.isEmpty || !role.conditions.isEmpty)
-                            && roleConditionMatch(line, role: role)
+                        let implicitInfo = (compactRanking && role.attention.objectUnknown)
+                            ? roleImplicitObjectInfo(in: line, role: role) : nil
+                        if let implicitInfo, implicitInfo.action {
+                            aHit = true
+                            lineAct = true
+                        }
+                        let objectActive = !role.objects.isEmpty || role.attention.objectUnknown
+                        let oHit: Bool
+                        if role.attention.objectUnknown {
+                            oHit = implicitInfo?.object ?? false
+                        } else {
+                            oHit = !role.objects.isEmpty
+                                && (roleWordsIn(line, variants: role.objectVariants)
+                                    || (role.genericActivity && lineAct
+                                        && role.objects.contains { roleGenericObjects.contains($0) }))
+                        }
+                        let conditionActive = !role.condKinds.isEmpty || !role.conditions.isEmpty
+                        let cHit = conditionActive && roleConditionMatch(
+                            line, role: role, docDateTokens: docs[docIndex].dateTokens,
+                            compact: compactRanking)
                         var totalWeight = 0.0
                         var matchedWeight = 0.0
                         var contentHits = 0
@@ -2084,19 +2530,74 @@ final class MemoryRetriever {
                             totalWeight += 1.0
                             if aHit { matchedWeight += 1.0; contentHits += 1 }
                         }
-                        if !role.objects.isEmpty {
+                        if objectActive {
                             totalWeight += 1.0
                             if oHit { matchedWeight += 1.0; contentHits += 1 }
                         }
-                        if !role.condKinds.isEmpty || !role.conditions.isEmpty {
+                        if conditionActive {
                             totalWeight += 1.0
                             if cHit { matchedWeight += 1.0; contentHits += 1 }
                         }
                         let coverage = totalWeight > 0 ? matchedWeight / totalWeight : 0.0
+                        var attBalance = 0.0
+                        if compactRanking {
+                            let att = role.attention
+                            let focusPenalty = 0.85
+                            let sPen = att.focus == "subject" ? focusPenalty : 0.0
+                            let aPen = att.focus == "action" ? focusPenalty : 0.0
+                            let oPen = (att.focus == "object" && att.objectUnknown) ? focusPenalty : 0.0
+                            var attSum = 0.0
+                            var attTotal = 0.0
+                            if role.hasSubject {
+                                attTotal += att.subjectWeight
+                                attSum += sHit ? att.subjectWeight : -sPen * att.subjectWeight
+                            }
+                            if !role.actions.isEmpty {
+                                attTotal += att.actionWeight
+                                attSum += aHit ? att.actionWeight : -aPen * att.actionWeight
+                            }
+                            if objectActive {
+                                attTotal += att.objectWeight
+                                attSum += oHit ? att.objectWeight : -oPen * att.objectWeight
+                            }
+                            if conditionActive {
+                                attTotal += att.conditionWeight
+                                attSum += cHit ? att.conditionWeight : 0.0
+                            }
+                            let hasContentSlots = !role.actions.isEmpty || objectActive || conditionActive
+                            let contentMatched = (!role.actions.isEmpty && aHit)
+                                || (objectActive && oHit)
+                                || (conditionActive && cHit)
+                            if hasContentSlots && contentMatched && attTotal > 0 {
+                                attBalance = max(0.0, min(1.0, attSum / attTotal))
+                            }
+                        }
                         roleInfos.append(RoleLineInfo(baseScore: baseScore, coverage: coverage,
+                                                      attention: attBalance,
                                                       subjectAligned: sHit, contentHits: contentHits,
                                                       totalWeight: totalWeight))
-                        if sHit && contentHits >= roleMinContent && totalWeight > 0 {
+                        if compactRanking {
+                            let alignedBoost = sHit && contentHits >= roleMinContent && totalWeight > 0
+                            let attActive = role.attention.subjectWeight + role.attention.actionWeight
+                                + role.attention.objectWeight + role.attention.conditionWeight > 0
+                            if !attActive {
+                                if alignedBoost {
+                                    lineScore = baseScore * (1.0 + roleLineMultiplier * coverage)
+                                } else if !sHit {
+                                    lineScore = baseScore * roleMisalignedLineFactor
+                                }
+                            } else {
+                                let attDelta = roleLineAttentionScale * maxWeight * attBalance
+                                if alignedBoost {
+                                    lineScore = baseScore * (1.0 + roleLineMultiplier * max(0.0, attBalance)) + attDelta
+                                } else if !sHit {
+                                    lineScore = baseScore * roleMisalignedLineFactor + attDelta
+                                } else {
+                                    lineScore = baseScore + attDelta
+                                }
+                                if lineScore < 0 { lineScore = 0 }
+                            }
+                        } else if sHit && contentHits >= roleMinContent && totalWeight > 0 {
                             lineScore = baseScore * (1.0 + roleLineMultiplier * coverage)
                         } else if !sHit {
                             lineScore = baseScore * roleMisalignedLineFactor
@@ -2109,16 +2610,49 @@ final class MemoryRetriever {
                     for info in roleInfos where info.subjectAligned
                         && info.contentHits >= roleMinContent && info.totalWeight > 0 {
                         if info.coverage > roleBestCoverage { roleBestCoverage = info.coverage }
+                        if info.attention > roleBestAttention { roleBestAttention = info.attention }
+                    }
+                }
+                if compactRanking, let role = roleQuery, !docs[docIndex].slots.isEmpty {
+                    for slot in docs[docIndex].slots {
+                        let info = roleSlotAlignment(slot, role: role,
+                                                     docDateTokens: docs[docIndex].dateTokens,
+                                                     compact: true)
+                        if info.subjectAligned && info.contentHits >= roleMinContent && info.totalWeight > 0 {
+                            if info.coverage > roleBestCoverage { roleBestCoverage = info.coverage }
+                            if info.attention > roleBestAttention { roleBestAttention = info.attention }
+                        }
                     }
                 }
             }
             var score = (1.0 - localBlend) * global + localBlend * localBest
+            var docRoleAttention = 0.0
             if let role = roleQuery {
                 _ = role
-                if roleBestCoverage > 0 {
-                    score += roleSummaryBonus * maxWeight * roleBestCoverage
+                if compactRanking {
+                    let attActive = role.attention.subjectWeight + role.attention.actionWeight
+                        + role.attention.objectWeight + role.attention.conditionWeight > 0
+                    if !attActive {
+                        docRoleAttention = roleBestCoverage
+                        if roleBestCoverage > 0 {
+                            score += roleSummaryBonus * maxWeight * roleBestCoverage
+                        }
+                        score *= roleSummaryFactorBase + (1.0 - roleSummaryFactorBase) * roleBestCoverage
+                    } else {
+                        let bestAtt = max(0.0, roleBestAttention == -Double.greatestFiniteMagnitude ? 0.0 : roleBestAttention)
+                        docRoleAttention = bestAtt
+                        if bestAtt > 0 {
+                            score += roleSummaryBonus * maxWeight * bestAtt
+                        }
+                        score *= roleSummaryFactorBase + (1.0 - roleSummaryFactorBase) * bestAtt
+                    }
+                } else {
+                    docRoleAttention = roleBestCoverage
+                    if roleBestCoverage > 0 {
+                        score += roleSummaryBonus * maxWeight * roleBestCoverage
+                    }
+                    score *= roleSummaryFactorBase + (1.0 - roleSummaryFactorBase) * roleBestCoverage
                 }
-                score *= roleSummaryFactorBase + (1.0 - roleSummaryFactorBase) * roleBestCoverage
             }
             var hasTimeBonus = false
             if asksTime {
@@ -2136,13 +2670,47 @@ final class MemoryRetriever {
                     score += whyBonus * maxWeight
                 }
             }
+            if compactRanking {
+                let raw = docs[docIndex].rawText
+                let rawNS = raw as NSString
+                let rawRange = NSRange(location: 0, length: rawNS.length)
+                if let role = roleQuery, roleHasSpecificDateCondition(role),
+                   roleDateConditionMatches(role, dateTokens: docs[docIndex].dateTokens) {
+                    score += 0.6 * maxWeight
+                }
+                if asksPlace, rolePlaceQuestionRegexCompact.firstMatch(in: raw, range: rawRange) != nil {
+                    score += answerTypeBonus * maxWeight
+                }
+                if asksNum, compactNumberPattern.firstMatch(in: raw, range: rawRange) != nil {
+                    score += answerTypeBonus * maxWeight
+                }
+                if asksYesNo, compactYesNoPattern.firstMatch(in: raw, range: rawRange) != nil {
+                    score += answerTypeBonus * maxWeight
+                }
+                if asksWhich, rerankQuotePattern.firstMatch(in: raw, range: rawRange) != nil {
+                    score += answerTypeBonus * maxWeight
+                }
+            }
             if componentBonus > 0 {
                 score += componentBonus * componentCovered[docIndex]
                     + 0.5 * componentBonus * componentAdjacency[docIndex]
             }
+            if compactRanking, !bestLineRawText.isEmpty {
+                let bestLineNS = bestLineRawText as NSString
+                let lr = NSRange(location: 0, length: bestLineNS.length)
+                var lineTypeHit = false
+                if asksTime, summaryTimeExpression.firstMatch(in: bestLineRawText, range: lr) != nil { lineTypeHit = true }
+                if asksPlace, rolePlaceQuestionRegexCompact.firstMatch(in: bestLineRawText, range: lr) != nil { lineTypeHit = true }
+                if asksNum, compactNumberPattern.firstMatch(in: bestLineRawText, range: lr) != nil { lineTypeHit = true }
+                if asksYesNo, compactYesNoPattern.firstMatch(in: bestLineRawText, range: lr) != nil { lineTypeHit = true }
+                if asksWhy, rerankWhyPattern.firstMatch(in: bestLineRawText, range: lr) != nil { lineTypeHit = true }
+                if asksWhich, rerankQuotePattern.firstMatch(in: bestLineRawText, range: lr) != nil { lineTypeHit = true }
+                if lineTypeHit { score += answerTypeBonus * maxWeight }
+            }
             hits[docIndex] = RerankHit(score: score, hasBaseHit: hasBaseMatch[docIndex],
                                        hasTimeBonus: hasTimeBonus,
-                                       expansionMatchCount: expansionMatches[docIndex])
+                                       expansionMatchCount: expansionMatches[docIndex],
+                                       roleAttention: docRoleAttention)
         }
         return hits
     }
@@ -2156,16 +2724,26 @@ final class MemoryRetriever {
         "推荐", "关心", "分享", "保重", "加油", "谢谢", "恭喜", "嘿", "嗨", "你的",
     ]
 
-    /// 从候选摘要的称呼语里识别说话人姓名。
+    /// 候选 episode 的说话人姓名：新行直接读已持久化的 `userName/assistantName`；
+    /// 旧 fixture / 旧库没有名字字段时再从称呼语推断（仍要求至少 3 块，避免误认）。
     static func summarySpeakerNames(from summaries: [MemoryStore.Summary]) -> [String] {
+        let explicit = summaries.flatMap { summary -> [String] in
+            var out: [String] = []
+            for name in [summary.userName, summary.assistantName] where !name.isEmpty && !MemorySummarizer.isGenericName(name) {
+                if !out.contains(name) { out.append(name) }
+            }
+            return out
+        }
+        if !explicit.isEmpty { return Array(Set(explicit)).sorted() }
         guard summaries.count >= 3 else { return [] }
         var counts: [String: Int] = [:]
         for summary in summaries {
-            let ns = summary.text as NSString
+            let source = summary.rawEpisodeText
+            let ns = source as NSString
             let range = NSRange(location: 0, length: ns.length)
             var found = Set<String>()
             for pattern in addresseePatterns {
-                pattern.enumerateMatches(in: summary.text, range: range) { match, _, _ in
+                pattern.enumerateMatches(in: source, range: range) { match, _, _ in
                     guard let match, match.numberOfRanges > 1 else { return }
                     let token = ns.substring(with: match.range(at: 1))
                     guard !token.isEmpty,
@@ -2230,11 +2808,22 @@ final class MemoryRetriever {
         let hasSubject: Bool
         let genericActivity: Bool
         let negQ: Bool
+        let attention: QueryAttention
+    }
+
+    private struct QueryAttention {
+        let focus: String
+        let subjectWeight: Double
+        let actionWeight: Double
+        let objectWeight: Double
+        let conditionWeight: Double
+        let objectUnknown: Bool
     }
 
     private struct RoleLineInfo {
         let baseScore: Double
         let coverage: Double
+        let attention: Double
         let subjectAligned: Bool
         let contentHits: Int
         let totalWeight: Double
@@ -2307,6 +2896,12 @@ final class MemoryRetriever {
         try! NSRegularExpression(pattern: #"\d{4}年"#),
         try! NSRegularExpression(pattern: #"\d{1,2}月"#),
         try! NSRegularExpression(pattern: #"\d{1,2}[日号]"#),
+        try! NSRegularExpression(pattern: #"[〇零○一二三四五六七八九十]{2,4}年[一二三四五六七八九十]{1,2}月[一二三四五六七八九十]{1,3}[日号]"#),
+        try! NSRegularExpression(pattern: #"[〇零○一二三四五六七八九十]{2,4}年[一二三四五六七八九十]{1,2}月"#),
+        try! NSRegularExpression(pattern: #"[一二三四五六七八九十]{1,2}月[一二三四五六七八九十]{1,3}[日号]"#),
+        try! NSRegularExpression(pattern: #"[〇零○一二三四五六七八九十]{2,4}年"#),
+        try! NSRegularExpression(pattern: #"[一二三四五六七八九十]{1,2}月"#),
+        try! NSRegularExpression(pattern: #"[一二三四五六七八九十]{1,3}[日号]"#),
     ]
     private static let rolePlaceRegex = try! NSRegularExpression(
         pattern: #"(?:在|去|到|从|往|于|搬到|搬进|搬回|搬到|来到|回到)([\u4e00-\u9fffA-Za-z0-9·\.]{1,12}?)"#)
@@ -2326,10 +2921,16 @@ final class MemoryRetriever {
 
     private static let roleLineTimeRegex = try! NSRegularExpression(
         pattern: #"昨天|前天|今天|明天|昨晚|今晚|上周|上周末|下周|上个月|这个月|去年|今年|明年|最近|当时|那时|那天|有一次|第一次|最后一次|周末|几周前|几天前|两周前|一个月前|\d+\s*(?:年|个月|月|周|天|日|号|小时|分钟)|[一二三四五六七八九十两半]+(?:年|个月|月|周|天|日|号|小时|分钟)"#)
+    private static let roleLineTimeRegexCompact = try! NSRegularExpression(
+        pattern: #"昨天|前天|今天|明天|后天|昨晚|今晚|明晚|上周|上周末|下周|下下周|上个月|这个月|下个月|下下个月|下个星期|上周星期|去年|前年|今年|明年|后年|最近|当时|那时|那天|有一次|第一次|最后一次|周末|几周前|几天前|两周前|一个月前|\d+\s*(?:年|个月|月|周|天|日|号|小时|分钟)|[一二三四五六七八九十两半]+(?:年|个月|月|周|天|日|号|小时|分钟)"#)
     private static let rolePlaceQuestionRegex = try! NSRegularExpression(
         pattern: #"公园|城市|国家|店|馆|学校|公司|医院|餐厅|海滩|山|湖|海|街|州|镇|村|市|岛|瀑布|沙漠|寺|园|楼|机场|车站|酒店|咖啡|超市|广场|中心|教堂|农场|动物园|博物馆|酒吧|俱乐部|健身房|收容所|社区|办公室|公寓|房子|家乡|祖国|国外|那里|这里|哪儿|哪里"#)
+    private static let rolePlaceQuestionRegexCompact = try! NSRegularExpression(
+        pattern: #"公园|城市|国家|店|馆|学校|公司|医院|餐厅|海滩|山|湖|海|街|州|镇|村|市|岛|瀑布|沙漠|寺|园|楼|机场|车站|酒店|咖啡|超市|广场|中心|教堂|农场|动物园|博物馆|酒吧|俱乐部|健身房|收容所|社区|办公室|公寓|房子|家乡|祖国|国外|森林|树林|河边|湖边|营地|野外|山里|那里|这里|哪儿|哪里"#)
     private static let rolePlaceSentenceRegex = try! NSRegularExpression(
         pattern: #"(?:在|去|到|住在|来自|位于|搬到|搬去|访问|游览|参观|旅行|旅游)[^。！？\n]{0,12}(?:公园|城市|国家|店|馆|学校|公司|医院|餐厅|海滩|山|湖|海|街|州|镇|村|市|岛|瀑布|沙漠|寺|园|楼|机场|车站|酒店|咖啡|超市|广场|中心|教堂|农场|动物园|博物馆|酒吧|俱乐部|健身房|收容所|社区)|(?:在|去|到|住在|来自|位于|搬到|搬去)(?:那里|这里|哪儿|哪里|外面|国外|乡下|城里|市中心|附近)"#)
+    private static let rolePlaceSentenceRegexCompact = try! NSRegularExpression(
+        pattern: #"(?:在|去|到|住在|来自|位于|搬到|搬去|访问|游览|参观|旅行|旅游)[^。！？\n]{0,12}(?:公园|城市|国家|店|馆|学校|公司|医院|餐厅|海滩|山|湖|海|街|州|镇|村|市|岛|瀑布|沙漠|寺|园|楼|机场|车站|酒店|咖啡|超市|广场|中心|教堂|农场|动物园|博物馆|酒吧|俱乐部|健身房|收容所|社区|森林|树林|河边|湖边|营地|野外)|(?:在|去|到|住在|来自|位于|搬到|搬去)(?:那里|这里|哪儿|哪里|外面|国外|乡下|城里|市中心|附近)"#)
     private static let roleHowRegex = try! NSRegularExpression(
         pattern: #"通过|靠|用|尝试|坚持|练习|方法|方式|每天|每周|一步一步|慢慢|组织|使用|借助"#)
     private static let roleWhyRegex = try! NSRegularExpression(
@@ -2468,14 +3069,69 @@ final class MemoryRetriever {
         return false
     }
 
-    private static func roleConditionMatch(_ line: String, role: RoleQuery) -> Bool {
+    private static let roleSpecificDateRegex = try! NSRegularExpression(
+        pattern: #"(?:\d{1,4}\s*年|\d{1,2}\s*月|\d{1,2}\s*[日号]|[一二三四五六七八九十]{1,3}(?:年|月|[日号]))"#)
+
+    private static func roleHasSpecificDateCondition(_ role: RoleQuery) -> Bool {
+        for c in role.conditions {
+            if c.contains("前") || c.contains("后") || c.contains("最近") || c.contains("现在") { continue }
+            let ns = c as NSString
+            if roleSpecificDateRegex.firstMatch(in: c, range: NSRange(location: 0, length: ns.length)) != nil {
+                return true
+            }
+        }
+        return false
+    }
+
+    private static func roleDateConditionMatches(_ role: RoleQuery, dateTokens: Set<String>) -> Bool {
+        guard !dateTokens.isEmpty else { return false }
+        let ns = roleSpecificDateRegex
+        for raw in role.conditions {
+            if raw.contains("前") || raw.contains("后") || raw.contains("最近") || raw.contains("现在") { continue }
+            let c = raw.replacingOccurrences(of: " ", with: "")
+            guard !c.isEmpty else { continue }
+            let cns = c as NSString
+            guard ns.firstMatch(in: c, range: NSRange(location: 0, length: cns.length)) != nil else { continue }
+            for t in dateTokens {
+                if t == c || t.hasPrefix(c) { return true }
+            }
+            let parts = roleRegexMatches(ns, in: c).map { cns.substring(with: $0.range) }
+            if !parts.isEmpty && parts.allSatisfy({ part in
+                dateTokens.contains { $0.hasPrefix(part) || $0 == part }
+            }) { return true }
+        }
+        return false
+    }
+
+    private static func roleConditionMatch(_ line: String, role: RoleQuery,
+                                           docDateTokens: Set<String> = [],
+                                           compact: Bool = false) -> Bool {
+        if compact && roleHasSpecificDateCondition(role) {
+            if roleDateConditionMatches(role, dateTokens: docDateTokens) { return true }
+            let ns = roleSpecificDateRegex
+            for raw in role.conditions {
+                if raw.contains("前") || raw.contains("后") || raw.contains("最近") || raw.contains("现在") { continue }
+                let c = raw.replacingOccurrences(of: " ", with: "")
+                guard !c.isEmpty else { continue }
+                let cns = c as NSString
+                guard ns.firstMatch(in: c, range: NSRange(location: 0, length: cns.length)) != nil else { continue }
+                if line.contains(c) { return true }
+            }
+            return false
+        }
         if !role.conditions.isEmpty && roleWordsIn(line, variants: role.conditionVariants) { return true }
         let kinds = role.condKinds
-        if !kinds.isDisjoint(with: ["time_q", "time", "time_event", "time_rel"]),
-           !roleRegexMatches(roleLineTimeRegex, in: line).isEmpty { return true }
+        let timeKinds: Set<String> = compact
+            ? ["time_q", "time", "time_event", "time_rel", "duration"]
+            : ["time_q", "time", "time_event", "time_rel"]
+        let timeRegex = compact ? roleLineTimeRegexCompact : roleLineTimeRegex
+        if !kinds.isDisjoint(with: timeKinds),
+           !roleRegexMatches(timeRegex, in: line).isEmpty { return true }
+        let placeQuestionRegex = compact ? rolePlaceQuestionRegexCompact : rolePlaceQuestionRegex
+        let placeSentenceRegex = compact ? rolePlaceSentenceRegexCompact : rolePlaceSentenceRegex
         if !kinds.isDisjoint(with: ["place_q", "place"]),
-           (!roleRegexMatches(rolePlaceQuestionRegex, in: line).isEmpty
-            || !roleRegexMatches(rolePlaceSentenceRegex, in: line).isEmpty) { return true }
+           (!roleRegexMatches(placeQuestionRegex, in: line).isEmpty
+            || !roleRegexMatches(placeSentenceRegex, in: line).isEmpty) { return true }
         if kinds.contains("manner"), !roleRegexMatches(roleHowRegex, in: line).isEmpty { return true }
         if kinds.contains("why_q"),
            (!roleRegexMatches(roleWhyRegex, in: line).isEmpty
@@ -2489,9 +3145,265 @@ final class MemoryRetriever {
         return false
     }
 
+    private static func roleSlotAlignment(_ slot: MemorySentenceSlot, role: RoleQuery,
+                                          docDateTokens: Set<String>,
+                                          compact: Bool) -> RoleLineInfo {
+        let low = slot.text.lowercased()
+        let actionLow = slot.action.lowercased()
+        let objectLow = slot.object.lowercased()
+        let speakerLow = slot.speaker.lowercased()
+        let subjectLow = slot.subject.lowercased()
+        let sHit: Bool
+        if role.hasSubject && !role.subjectRoles.isEmpty {
+            let sideRole = slot.side.lowercased()
+            let roleMatch = role.subjectRoles.contains(sideRole)
+            let aliasHit = role.aliases.contains { alias in
+                !alias.isEmpty && (alias == speakerLow || alias == subjectLow
+                    || speakerLow.contains(alias) || subjectLow.contains(alias))
+            }
+            sHit = roleMatch || aliasHit
+        } else {
+            sHit = true
+        }
+        let lineAct = role.genericActivity ? roleLineHasAction(slot.text) : false
+        var aHit = !role.actions.isEmpty
+            && (roleWordsIn(actionLow, variants: role.actionVariants)
+                || roleWordsIn(low, variants: role.actionVariants) || lineAct)
+        let implicitInfo = (compact && role.attention.objectUnknown)
+            ? roleImplicitObjectInfo(in: low, role: role) : nil
+        if let implicitInfo, implicitInfo.action { aHit = true }
+        let objectActive = !role.objects.isEmpty || role.attention.objectUnknown
+        let oHit: Bool
+        if role.attention.objectUnknown {
+            oHit = implicitInfo?.object ?? false
+        } else {
+            oHit = !role.objects.isEmpty
+                && (roleWordsIn(objectLow, variants: role.objectVariants)
+                    || roleWordsIn(low, variants: role.objectVariants)
+                    || (role.genericActivity && lineAct
+                        && role.objects.contains { roleGenericObjects.contains($0) }))
+        }
+        let conditionActive = !role.condKinds.isEmpty || !role.conditions.isEmpty
+        let conditionText = slot.condition.isEmpty ? low : slot.condition.lowercased() + " " + low
+        let cHit = conditionActive && roleConditionMatch(conditionText, role: role,
+                                                          docDateTokens: docDateTokens,
+                                                          compact: compact)
+        var totalWeight = 0.0
+        var matchedWeight = 0.0
+        var contentHits = 0
+        if role.hasSubject {
+            totalWeight += 1.0
+            if sHit { matchedWeight += 1.0 }
+        }
+        if !role.actions.isEmpty {
+            totalWeight += 1.0
+            if aHit { matchedWeight += 1.0; contentHits += 1 }
+        }
+        if objectActive {
+            totalWeight += 1.0
+            if oHit { matchedWeight += 1.0; contentHits += 1 }
+        }
+        if conditionActive {
+            totalWeight += 1.0
+            if cHit { matchedWeight += 1.0; contentHits += 1 }
+        }
+        let coverage = totalWeight > 0 ? matchedWeight / totalWeight : 0.0
+        var attBalance = 0.0
+        let att = role.attention
+        let focusPenalty = 0.85
+        let sPen = att.focus == "subject" ? focusPenalty : 0.0
+        let aPen = att.focus == "action" ? focusPenalty : 0.0
+        let oPen = (att.focus == "object" && att.objectUnknown) ? focusPenalty : 0.0
+        var attSum = 0.0
+        var attTotal = 0.0
+        if role.hasSubject {
+            attTotal += att.subjectWeight
+            attSum += sHit ? att.subjectWeight : -sPen * att.subjectWeight
+        }
+        if !role.actions.isEmpty {
+            attTotal += att.actionWeight
+            attSum += aHit ? att.actionWeight : -aPen * att.actionWeight
+        }
+        if objectActive {
+            attTotal += att.objectWeight
+            attSum += oHit ? att.objectWeight : -oPen * att.objectWeight
+        }
+        if conditionActive {
+            attTotal += att.conditionWeight
+            attSum += cHit ? att.conditionWeight : 0.0
+        }
+        let hasContentSlots = !role.actions.isEmpty || objectActive || conditionActive
+        let contentMatched = (!role.actions.isEmpty && aHit)
+            || (objectActive && oHit)
+            || (conditionActive && cHit)
+        if hasContentSlots && contentMatched && attTotal > 0 {
+            attBalance = max(0.0, min(1.0, attSum / attTotal))
+        }
+        return RoleLineInfo(baseScore: 0, coverage: coverage, attention: attBalance,
+                            subjectAligned: sHit, contentHits: contentHits, totalWeight: totalWeight)
+    }
+
+    private static func buildQueryAttention(query: String, objects: [String], actions: [String],
+                                            condKinds: Set<String>, hasSubject: Bool,
+                                            genericActivity: Bool) -> QueryAttention {
+        let q = query.lowercased()
+        let decay = 0.55
+        let conditionKinds: Set<String> = [
+            "time_q", "time", "time_event", "time_rel", "duration",
+            "place_q", "place", "companion", "manner", "why_q", "purpose",
+        ]
+        let companionWh = ["和谁", "跟谁", "与谁", "同谁"].contains { q.contains($0) }
+        let conditionFocus = !condKinds.isDisjoint(with: conditionKinds) || companionWh
+        let objectWhCues = [
+            "什么", "哪些", "哪个", "哪种", "哪类", "哪部", "哪本", "哪首", "哪支",
+            "哪张", "哪件", "哪条", "哪只", "哪场", "哪次", "谁",
+        ]
+        var whScan = q
+        let stripCues = [
+            "什么时候", "什么地方", "为什么", "怎么样", "怎样", "怎么", "如何",
+            "哪里", "哪儿", "在哪", "多久", "多长时间", "多少", "几个", "几次",
+            "几位", "几岁", "多大", "多长", "几年", "几个月", "哪座", "哪家",
+            "哪年", "哪一天", "哪天", "几号", "几月", "什么方式", "什么方法",
+            "哪些方式", "哪些方法", "哪种方式", "什么样子", "什么样",
+        ]
+        for cue in stripCues { whScan = whScan.replacingOccurrences(of: cue, with: " ") }
+        let objectWh = objectWhCues.contains { whScan.contains($0) }
+        let focus: String
+        if conditionFocus { focus = "condition" }
+        else if objectWh { focus = "object" }
+        else if !objects.isEmpty { focus = "object" }
+        else if !actions.isEmpty { focus = "action" }
+        else if hasSubject { focus = "subject" }
+        else { focus = "general" }
+        if genericActivity && objects.isEmpty {
+            return QueryAttention(focus: "general", subjectWeight: 0.0, actionWeight: 0.0,
+                                  objectWeight: 0.0, conditionWeight: 0.0, objectUnknown: false)
+        }
+        let order: [String]
+        switch focus {
+        case "condition": order = ["condition", "action", "subject", "object"]
+        case "object": order = ["object", "action", "subject", "condition"]
+        case "action": order = ["action", "object", "subject", "condition"]
+        case "subject": order = ["subject", "action", "object", "condition"]
+        default: order = ["action", "object", "subject", "condition"]
+        }
+        var weights: [String: Double] = [:]
+        for (rank, slot) in order.enumerated() { weights[slot] = pow(decay, Double(rank)) }
+        let objectUnknown = focus == "object" && objectWh && objects.isEmpty && !actions.isEmpty
+            && !genericActivity
+        return QueryAttention(focus: focus,
+                              subjectWeight: weights["subject"] ?? 0.0,
+                              actionWeight: weights["action"] ?? 0.0,
+                              objectWeight: weights["object"] ?? 0.0,
+                              conditionWeight: weights["condition"] ?? 0.0,
+                              objectUnknown: objectUnknown)
+    }
+
+    private static let roleObjectFillerPrefixes: [String] = [
+        "出去了", "下去", "出来", "进去", "起来", "一下", "一些", "一点", "点儿",
+        "关于", "有关", "相关", "这个", "那个", "一个", "一种", "些",
+        "了", "着", "过", "到", "出", "完", "好", "得", "地", "的",
+    ]
+    private static let roleObjectGenericExact: Set<String> = Set([
+        "一下", "一些", "一点", "起来", "下去", "出来", "进去", "很多", "不少", "更多",
+        "事情", "东西", "方面", "领域", "内容", "问题", "工作", "生活", "计划", "经历",
+        "体验", "活动", "爱好", "兴趣", "这个", "那个", "什么", "哪些",
+    ])
+    private static let roleObjectStopChars: Set<Swift.Character> = Set(Array(
+        "的了是在有和与及或就也还又都才很太最更不没别无会能可要着想为把被从到向给对将让使关以而但却并且或者以及这那此每各些种个位件条只首双次天年月日时时候里外中上下前后左右"))
+
+    private static func roleStripLeadingObjectFillers(_ raw: String) -> String {
+        var t = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+        var changed = true
+        while changed {
+            changed = false
+            for f in roleObjectFillerPrefixes where !f.isEmpty && t.hasPrefix(f) {
+                t.removeFirst(f.count)
+                changed = true
+                break
+            }
+        }
+        return t.trimmingCharacters(in: CharacterSet(charactersIn: "，,。.？?！!、：:—… "))
+    }
+
+    private static func roleHasInformativeObject(_ raw: String, actions: [String]) -> Bool {
+        let t = roleStripLeadingObjectFillers(raw)
+        guard t.count >= 2 else { return false }
+        if roleObjectGenericExact.contains(t) { return false }
+        for a in actions where t == a || t == a + a { return false }
+        var informative = 0
+        for ch in t {
+            if ch.isWhitespace || roleObjectStopChars.contains(ch) { continue }
+            if ch.isLetter || ch.isNumber { informative += 1 }
+        }
+        return informative >= 2
+    }
+
+    private static func roleImplicitObjectInfo(in text: String, role: RoleQuery) -> (action: Bool, object: Bool) {
+        let chars = Array(text.lowercased())
+        var actionHit = false
+        var objectHit = false
+        var candidates: [String] = []
+        for a in role.actions + role.actionVariants where !a.isEmpty && !candidates.contains(a) {
+            candidates.append(a)
+        }
+        for action in candidates.sorted(by: { $0.count > $1.count }) {
+            let needle = Array(action)
+            guard !needle.isEmpty, needle.count <= chars.count else { continue }
+            var i = 0
+            while i + needle.count <= chars.count {
+                if Array(chars[i..<(i + needle.count)]) == needle {
+                    actionHit = true
+                    let end = i + needle.count
+                    var p = end
+                    while p < chars.count {
+                        let ch = chars[p]
+                        if "，,。.！!？?；;：:—…\n\r\t\"“”‘’".contains(ch) { break }
+                        p += 1
+                    }
+                    let raw = String(chars[end..<p]).trimmingCharacters(in: .whitespacesAndNewlines)
+                    if roleHasInformativeObject(raw, actions: role.actions) { objectHit = true }
+                    // 汉语介词把宾语放在动词前：「对爬行动物过敏」「把书包放下」。
+                    // 只看动作后的文本会漏掉这类宾语，误判成空客体。
+                    var clauseStart = i
+                    while clauseStart > 0 {
+                        let ch = chars[clauseStart - 1]
+                        if "，,。.！!？?；;：:—…\n\r\t".contains(ch) { break }
+                        clauseStart -= 1
+                    }
+                    if clauseStart < i {
+                        let preChars = Array(chars[clauseStart..<i])
+                        var bestStart = -1
+                        var bestLen = 0
+                        for prep in ["对于", "关于", "针对", "对", "把", "将"] {
+                            let needlePrep = Array(prep)
+                            guard !needlePrep.isEmpty, needlePrep.count <= preChars.count else { continue }
+                            var pos = preChars.count - needlePrep.count
+                            while pos >= 0 {
+                                if Array(preChars[pos..<(pos + needlePrep.count)]) == needlePrep {
+                                    if pos > bestStart { bestStart = pos; bestLen = needlePrep.count }
+                                    break
+                                }
+                                pos -= 1
+                            }
+                        }
+                        if bestStart >= 0, bestStart + bestLen <= preChars.count {
+                            let objRaw = String(preChars[(bestStart + bestLen)...])
+                            if roleHasInformativeObject(objRaw, actions: role.actions) { objectHit = true }
+                        }
+                    }
+                    i += max(1, needle.count)
+                } else {
+                    i += 1
+                }
+            }
+        }
+        return (actionHit, objectHit)
+    }
+
     private static func roleCleanCondition(_ raw: String) -> String {
         let trimSet = CharacterSet(charactersIn: "，,。.？?！!、 的在和与跟同把被从到为于")
-        var t = raw.trimmingCharacters(in: trimSet)
+        var t = normalizeChineseDateTokens(raw.trimmingCharacters(in: trimSet))
         for _ in 0..<3 {
             t = t.replacingOccurrences(of: #"(?:会|想|要|能|可以|愿意|打算|准备|喜欢|都|也|还|就|才|很|太|最|更|可能|应该|需要|做|去|来|一起|一同|一块)+$"#,
                                        with: "", options: .regularExpression)
@@ -2503,9 +3415,11 @@ final class MemoryRetriever {
 
     private static func buildRoleQuery(query: String, speakerNames: [String],
                                        summaries: [MemoryStore.Summary],
-                                       lexicon: CausalLexicon) -> RoleQuery {
+                                       lexicon: CausalLexicon,
+                                       compact: Bool = false) -> RoleQuery {
         let roleLex = roleLexicon(from: lexicon)
-        let qn = query.lowercased().filter { !$0.isWhitespace }
+        let qn = normalizeChineseDateTokens(normalizeEnglishDateExpressions(query))
+            .lowercased().filter { !$0.isWhitespace }
         let qChars = Array(qn)
         let namesL = speakerNames.map { $0.lowercased() }.filter { !$0.isEmpty }
         // name -> prefix role the person owns (appears more often in the other speaker's lines)
@@ -2689,6 +3603,7 @@ final class MemoryRetriever {
         var masked = qn
         for name in namesL { masked = masked.replacingOccurrences(of: name, with: " ") }
         var filteredMulti = roleMultiVerbs.union(roleLex.actions.filter { $0.count >= 2 })
+        if compact { filteredMulti.formUnion(roleConcreteMulti) }
         var actions: [String] = []
         for w in filteredMulti.sorted(by: { lhs, rhs in
             if lhs.count != rhs.count { return lhs.count > rhs.count }
@@ -2797,11 +3712,14 @@ final class MemoryRetriever {
         let actionVariants = roleVariantUnion(actions, lexicon: lexicon)
         let objectVariants = roleVariantUnion(objects, lexicon: lexicon)
         let conditionVariants = roleVariantUnion(condFinal, lexicon: lexicon)
+        let attention = buildQueryAttention(query: qn, objects: objects, actions: actions,
+                                            condKinds: condKinds, hasSubject: hasSubject,
+                                            genericActivity: genericActivity)
         return RoleQuery(actions: actions, objects: objects, conditions: condFinal,
                          actionVariants: actionVariants, objectVariants: objectVariants,
                          conditionVariants: conditionVariants, condKinds: condKinds,
                          subjectRoles: subjectRoles, aliases: aliases, hasSubject: hasSubject,
-                         genericActivity: genericActivity, negQ: negQ)
+                         genericActivity: genericActivity, negQ: negQ, attention: attention)
     }
 
 
@@ -2810,10 +3728,12 @@ final class MemoryRetriever {
                                             summaries: [MemoryStore.Summary],
                                             roleQuery: RoleQuery? = nil,
                                             wholeWordMatch: Bool = false,
-                                            lexicon: CausalLexicon? = nil) -> [RerankHit] {
+                                            lexicon: CausalLexicon? = nil,
+                                            compact: Bool = false) -> [RerankHit] {
         let docs = summaries.map { summary in
             RerankDoc(text: summary.text.lowercased(), rawText: summary.text,
-                      lines: summaryLines(summary.text), dateTokens: summaryDateTokens(summary.at))
+                      lines: summaryLines(summary.text), dateTokens: summaryDateTokens(summary.at),
+                      slots: MemorySummarizer.decodeSlots(summary.slotsJSON))
         }
         var components: [RerankComponent] = []
         if containsCJK(query), let lexicon {
@@ -2827,17 +3747,19 @@ final class MemoryRetriever {
                             whyBonus: 0.1, lengthExponent: 0.6,
                             roleQuery: roleQuery, wholeWordMatch: wholeWordMatch,
                             idfExponent: 1.0, components: components,
-                            componentBonus: containsCJK(query) ? 0.2 : 0.0)
+                            componentBonus: containsCJK(query) ? 0.2 : 0.0,
+                            compact: compact)
     }
 
     private static func eventRerankScores(query: String, terms: [String],
                                           expansion: [CausalLexicon.Expansion],
                                           events: [MemoryStore.Event],
-                                          lexicon: CausalLexicon? = nil) -> [RerankHit] {
+                                          lexicon: CausalLexicon? = nil,
+                                          compact: Bool = false) -> [RerankHit] {
         let docs = events.map { event in
             let low = event.text.lowercased()
             return RerankDoc(text: low, rawText: event.text, lines: [low],
-                             dateTokens: summaryDateTokens(event.at))
+                             dateTokens: summaryDateTokens(event.at), slots: [])
         }
         let components: [RerankComponent]
         if containsCJK(query), let lexicon {
@@ -2847,7 +3769,8 @@ final class MemoryRetriever {
         }
         return rerankScores(query: query, terms: rerankTerms(terms, expansion: expansion), docs: docs,
                             components: components,
-                            componentBonus: containsCJK(query) ? 0.2 : 0.0)
+                            componentBonus: containsCJK(query) ? 0.2 : 0.0,
+                            compact: compact)
     }
 
     // Unicode letters, marks and numbers are not boundaries: e.g. catalogé ≠ catalog.
@@ -3059,7 +3982,7 @@ final class MemoryRetriever {
         let docs = events.map { event -> RerankDoc in
             let low = event.text.lowercased()
             return RerankDoc(text: low, rawText: event.text, lines: [low],
-                             dateTokens: summaryDateTokens(event.at))
+                             dateTokens: summaryDateTokens(event.at), slots: [])
         }
         return rerankScores(query: query, terms: rerankTerms(terms, expansion: []), docs: docs,
                             timeBonus: 0.1, maxDocumentRatio: 0.8,

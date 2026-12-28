@@ -116,7 +116,7 @@ struct FamilyEventRecallHarness {
         check(ctx.retriever.slotConstraint(sportQuestion) == .slot(sportSlot.sid),
               "sparse-slot question resolves to like.sport; got \(ctx.retriever.slotConstraint(sportQuestion))")
         let sportBlock = try retrieval(sportQuestion)
-        check(sportBlock.contains("（经历）") && sportBlock.contains("（摘要）"),
+        check(sportBlock.contains("（经历）") && sportBlock.contains("（原文）"),
               "sparse-slot question must fall back to event and summary layers; got \(sportBlock)")
 
         // A 在…的 modifier stays attached to the object slot; a 在-adjunct does not.
@@ -150,7 +150,7 @@ struct FamilyEventRecallHarness {
               "dated report still resolves its slot; got \(ctx.retriever.slotConstraint(datedReport))")
         let datedBlock = try retrieval(datedReport)
         check(datedBlock.contains("用户：") &&
-              (datedBlock.contains("（经历）") || datedBlock.contains("（摘要）")),
+              (datedBlock.contains("（经历）") || datedBlock.contains("（原文）")),
               "dated report falls back to dated event/summary layers; got \(datedBlock)")
         let personalFactLine = "用户：\(personalFruit.label)——榴莲"
         let directDated = try retrieval("我2023年5月4日喜欢的水果是什么？")
@@ -170,14 +170,14 @@ struct FamilyEventRecallHarness {
               "dated report with no same-month matching narration stays facts-only; got \(unmatchedDated)")
         let isoDated = try retrieval("我在2023-05-04提到喜欢的水果是什么？")
         check(isoDated.contains("用户：") &&
-              (isoDated.contains("（经历）") || isoDated.contains("（摘要）")),
+              (isoDated.contains("（经历）") || isoDated.contains("（原文）")),
               "ISO dated report with matching narration falls back; got \(isoDated)")
         let invalidISO = try retrieval("我在2023-99-99提到喜欢的水果是什么？")
         check(invalidISO == personalFactLine,
               "invalid ISO date must not open the gate; got \(invalidISO)")
         let slashDated = try retrieval("我在2023/05/04提到喜欢的水果是什么？")
         check(slashDated.contains("用户：") &&
-              (slashDated.contains("（经历）") || slashDated.contains("（摘要）")),
+              (slashDated.contains("（经历）") || slashDated.contains("（原文）")),
               "slash-separated dated report with matching narration falls back; got \(slashDated)")
         let invalidDay = try retrieval("我在2023年5月32日提到喜欢的水果是什么？")
         check(invalidDay == personalFactLine,
@@ -193,7 +193,7 @@ struct FamilyEventRecallHarness {
               "dated report clue must not bypass conflicting-neighbor hard negative; got \(cueHardNegative)")
         let chineseMonthDated = try retrieval("我在2023年五月四日提到喜欢的水果是什么？")
         check(chineseMonthDated.contains("用户：") &&
-              (chineseMonthDated.contains("（经历）") || chineseMonthDated.contains("（摘要）")),
+              (chineseMonthDated.contains("（经历）") || chineseMonthDated.contains("（原文）")),
               "valid Chinese-numeral date with matching narration falls back; got \(chineseMonthDated)")
         guard let songSlot = tax.slot("like_most.song@base") else { throw HarnessError.missingSlot }
         try ctx.store.upsert(entity: "user", entityType: "user", domain: songSlot.domain,
@@ -203,11 +203,11 @@ struct FamilyEventRecallHarness {
               "song dated report resolves to its slot; got \(ctx.retriever.slotConstraint(songDated))")
         let unrelatedNarration = try retrieval(songDated)
         check(unrelatedNarration.contains("用户：") && unrelatedNarration.contains("《歌》") &&
-              !unrelatedNarration.contains("（摘要）") && !unrelatedNarration.contains("（经历）"),
+              !unrelatedNarration.contains("（原文）") && !unrelatedNarration.contains("（经历）"),
               "dated report requires same-month matching topic narration, not just date tokens; got \(unrelatedNarration)")
         let songYesterday = try retrieval("我在2023年5月4日提到昨天最喜欢的歌是什么？")
         check(songYesterday.contains("用户：") && songYesterday.contains("《歌》") &&
-              !songYesterday.contains("（摘要）") && !songYesterday.contains("（经历）"),
+              !songYesterday.contains("（原文）") && !songYesterday.contains("（经历）"),
               "temporal word must not open dated fallback for unrelated narration; got \(songYesterday)")
         let unclosedQuoted = try retrieval("我在《2023年5月4日提到喜欢的水果是什么？")
         check(unclosedQuoted == personalFactLine,
@@ -265,7 +265,7 @@ struct FamilyEventRecallHarness {
                                           coversTurns: "1-16", text: "107 U:\(julySong)"))
         let songPositive = try retrieval("我在2023-07-04提到最喜欢的歌是什么？")
         check(songPositive.contains("用户：") && songPositive.contains("《歌》") &&
-              (songPositive.contains("（经历）") || songPositive.contains("（摘要）")),
+              (songPositive.contains("（经历）") || songPositive.contains("（原文）")),
               "single-character slot object with matching same-month narration falls back; got \(songPositive)")
 
         // Calendar validation must still reject impossible days even when the month
@@ -291,7 +291,7 @@ struct FamilyEventRecallHarness {
         }
         let datedAfterNoise = try retrieval(datedReport)
         check(datedAfterNoise.contains("用户：") &&
-              (datedAfterNoise.contains("（经历）") || datedAfterNoise.contains("（摘要）")) &&
+              (datedAfterNoise.contains("（经历）") || datedAfterNoise.contains("（原文）")) &&
               !datedAfterNoise.contains("2023-02-28") && !datedAfterNoise.contains("2023-04-30") &&
               !datedAfterNoise.contains("2023-11-30") && !datedAfterNoise.contains("2023-06-04") &&
               !datedAfterNoise.contains("2023-07-04"),

@@ -26,7 +26,7 @@ struct SummaryRankingHarness {
         let pool = try store.searchSummaries(query, limit: MemoryRetriever.Options().overFetch).map(\.sid)
         check(pool == ["s233_240", "s193_200", "s257_264", "s73_80"], "raw FTS pool/order is held fixed: \(pool)")
         let hits = try retriever.retrieveContext(query)
-        check(hits.count == 4 && hits.allSatisfy { $0.kind == .summary }, "up to four summary slots")
+        check(hits.count == 4 && hits.allSatisfy { $0.kind == .episode }, "up to four summary slots")
         let rendered = MemoryPrompt.renderContextContent(hits)
         check(rendered.contains("I used to go horseback riding with my dad"),
               "rank-3 gold quote reaches [检索结果]; got \(hits.map(\.label))")
@@ -152,6 +152,64 @@ struct SummaryRankingHarness {
         check(conditionHits.first?.label == "第1-8轮",
               "role gate prefers the block whose action/object/condition share one sentence: \(conditionHits.map(\.label))")
 
+        // 句式注意力：客体是问句焦点（“研究了什么”）时，客体权重排第一，空客体的
+        // “做些研究了”被压低，带客体信息的“研究收养机构”排到首块。
+        let attentionStore = try MemoryStore(path: ":memory:")
+        try insert(attentionStore, start: 1, end: 8, at: "2023-07-03 13:36",
+                   text: "1 A:嘿，卡罗琳！最近怎么样？ 2 U:我很好。")
+        try insert(attentionStore, start: 9, end: 16, at: "2023-07-04 13:36",
+                   text: "9 A:嘿，卡罗琳！好久不见。 10 U:我在准备演出。")
+        try insert(attentionStore, start: 17, end: 24, at: "2023-07-05 13:36",
+                   text: "17 A:嘿，卡罗琳！放松和表达自我很关键。 18 U:完全同意，梅尔。好了，我要去做些研究了。")
+        try insert(attentionStore, start: 25, end: 32, at: "2023-07-06 13:36",
+                   text: "25 A:哇，卡罗琳！太棒了。 26 U:我在研究收养机构——给需要的孩子一个充满爱的家，一直是我的梦想。")
+        try insert(attentionStore, start: 33, end: 40, at: "2023-07-07 13:36",
+                   text: "33 A:嘿，卡罗琳！祝你今天愉快。 34 U:谢谢你，梅尔。")
+        let attentionHits = try MemoryRetriever(store: attentionStore, taxonomy: nil)
+            .retrieveContext("卡罗琳研究了什么？", compact: true).filter { $0.kind == .episode }
+        check(attentionHits.first?.label == "第25-32轮" &&
+              attentionHits.first?.selectedText?.contains("收养机构") == true,
+              "sentence-attention ranks the summary with object-bearing research first: \(attentionHits.map { ($0.label, $0.selectedText ?? "") })")
+
+        // 同一句式换用新的人名/动作/客体仍成立，不依赖具体词。
+        let generalAttentionStore = try MemoryStore(path: ":memory:")
+        try insert(generalAttentionStore, start: 1, end: 8, at: "2023-07-03 13:36",
+                   text: "1 A:嘿，小林！最近怎么样？ 2 U:我很好。")
+        try insert(generalAttentionStore, start: 9, end: 16, at: "2023-07-04 13:36",
+                   text: "9 A:嘿，小林！好久不见。 10 U:我在准备演出。")
+        try insert(generalAttentionStore, start: 17, end: 24, at: "2023-07-05 13:36",
+                   text: "17 A:嘿，小林！先休息一下。 18 U:好了，我要去做些调查了。")
+        try insert(generalAttentionStore, start: 25, end: 32, at: "2023-07-06 13:36",
+                   text: "25 A:哇，小林！真不错。 26 U:我昨天调查了本地图书馆的开放时间。")
+        try insert(generalAttentionStore, start: 33, end: 40, at: "2023-07-08 13:36",
+                   text: "33 A:嘿，小林！再见。 34 U:再见。")
+        let generalAttentionHits = try MemoryRetriever(store: generalAttentionStore, taxonomy: nil)
+            .retrieveContext("小林调查了什么？", compact: true).filter { $0.kind == .episode }
+        check(generalAttentionHits.first?.label == "第25-32轮" &&
+              generalAttentionHits.first?.selectedText?.contains("本地图书馆") == true,
+              "sentence-attention generalizes to unseen names/actions/objects: \(generalAttentionHits.map { ($0.label, $0.selectedText ?? "") })")
+
+        // 摘要片段回答常依赖上一轮问句；选中答复时把同块或上一块紧邻的问句作为「上文」补回，
+        // 避免「继续学业，并看看职业选择」脱离「接下来打算做什么？」单独出现。
+        let contextStore = try MemoryStore(path: ":memory:")
+        try insert(contextStore, start: 1, end: 8, at: "2023-05-08 13:56",
+                   text: "1 A:嘿，卡罗琳！最近怎么样？ 2 U:我很好。 7 U:这个互助小组让我感到被接纳。 8 A:真的很棒。你很有勇气。接下来打算做什么？")
+        try insert(contextStore, start: 9, end: 16, at: "2023-05-25 13:14",
+                   text: "9 U:我打算继续学业，并看看职业选择，这挺令人兴奋的！ 10 A:哇，卡罗琳！你在考虑什么样的工作？有什么特别吸引你的吗？ 11 U:我想做心理咨询或心理健康方面的工作——我很想帮助那些有类似困扰的人。 12 A:你会成为一名很棒的心理咨询师！")
+        try insert(contextStore, start: 17, end: 24, at: "2023-06-01 10:00",
+                   text: "17 A:嘿，卡罗琳！再见。 18 U:再见。")
+        let contextHits = try MemoryRetriever(store: contextStore, taxonomy: nil)
+            .retrieveContext("卡罗琳在教育方面可能追求哪些领域？", compact: true)
+            .filter { $0.kind == .episode }
+        let contextText = contextHits.first?.selectedText ?? ""
+        check(contextHits.first?.label == "第9-16轮" &&
+              contextText.contains("继续学业") &&
+              contextText.contains("接下来打算做什么？") &&
+              contextText.contains("你在考虑什么样的工作？"),
+              "compact summary restores preceding questions around an answer: \(contextHits.map { ($0.label, $0.selectedText ?? "") })")
+        check(contextText.hasPrefix("9 用户：我打算继续学业") && contextText.contains("（上文："),
+              "restored context follows the raw answer with speaker and keeps the answer first: \(contextText)")
+
         // English synonym expansion maps a query concept onto the summary's concrete term.
         let synonymStore = try MemoryStore(path: ":memory:")
         try insert(synonymStore, start: 1, end: 8, at: "2023-07-01 10:00",
@@ -177,7 +235,7 @@ struct SummaryRankingHarness {
         }
         let capacityRetriever = try MemoryRetriever(store: capacityStore, taxonomy: nil)
         let capacityHits = try capacityRetriever.retrieveContext("露营 徒步 游泳 钓鱼")
-        let capacitySummaries = capacityHits.filter { $0.kind == .summary }
+        let capacitySummaries = capacityHits.filter { $0.kind == .episode }
         check(capacitySummaries.count == 40,
               "default context returns forty summary candidates: \(capacitySummaries.count)")
         let capacityRendered = MemoryPrompt.renderContextContentWithStats(capacityHits)
@@ -185,14 +243,32 @@ struct SummaryRankingHarness {
               capacityRendered.text.count <= MemoryPrompt.defaultSummaryBudget,
               "short summaries render past twelve lines within the unchanged character budget")
         let compactHits = try capacityRetriever.retrieveContext("露营 徒步 游泳 钓鱼", compact: true)
-        let compactSummaries = compactHits.filter { $0.kind == .summary }
-        check(compactSummaries.count == 3,
-              "moderate compact context keeps three summary candidates: \(compactSummaries.count)")
+        let compactSummaries = compactHits.filter { $0.kind == .episode }
+        check(compactSummaries.count == 8,
+              "expanded compact context keeps eight summary candidates: \(compactSummaries.count)")
         check(compactSummaries.first?.selectedText != nil,
               "compact summary carries selected pieces")
         let compactRendered = MemoryPrompt.renderContextContentWithStats(compactHits)
-        check(compactRendered.memorySummaryLines == 3,
-              "moderate compact summary renders three lines: \(compactRendered.memorySummaryLines)")
+        check(compactRendered.memorySummaryLines == 8,
+              "expanded compact summary renders eight lines: \(compactRendered.memorySummaryLines)")
+
+        let orderStore = try MemoryStore(path: ":memory:")
+        try insert(orderStore, start: 1, end: 8, at: "", text: "1 U:陶艺课让我平静。 2 A:真好。")
+        try orderStore.upsertEvent(.init(eid: "ev-order", at: "2023-07-01 10:00", actor: "user",
+                                         text: "昨天去了陶艺课", sourceTurn: 1, kind: "昨天", embedding: nil))
+        let orderHits = try MemoryRetriever(store: orderStore, taxonomy: nil).retrieveContext("陶艺课", compact: true)
+        let orderKinds = orderHits.map(\.kind)
+        check(orderKinds.first == .episode && orderKinds.contains(.event),
+              "compact CJK context renders matching summaries before events: \(orderKinds)")
+
+        let pieceStore = try MemoryStore(path: ":memory:")
+        try insert(pieceStore, start: 1, end: 8, at: "",
+                   text: "1 U:嗯，挺好的。 2 A:露营 徒步 游泳 钓鱼 真好。")
+        let pieceHits = try MemoryRetriever(store: pieceStore, taxonomy: nil)
+            .retrieveContext("露营 徒步 游泳 钓鱼", compact: true)
+        let selected = pieceHits.first { $0.kind == .episode }?.selectedText ?? ""
+        check(selected.hasPrefix("2 助手：露营 徒步 游泳 钓鱼 真好。"),
+              "compact episode emits selected raw pieces with speaker by relevance score: \(selected)")
 
         let eventStore = try MemoryStore(path: ":memory:")
         for index in 0..<20 {
@@ -216,50 +292,53 @@ struct SummaryRankingHarness {
                    text: "1 U:陶艺课让我平静。 2 A:真好。")
         let markerHits = try MemoryRetriever(store: markerStore, taxonomy: nil).retrieveContext("陶艺课")
         let markerRendered = MemoryPrompt.renderContextContent(markerHits)
-        check(markerRendered.contains("陶艺课让我平静。") && !markerRendered.contains("1 U:") &&
-              !markerRendered.contains("2 A:"),
-              "summary renderer strips turn markers without losing content; got \(markerRendered)")
+        check(markerRendered.contains("陶艺课让我平静。") && markerRendered.contains("1 用户：")
+              && markerRendered.contains("2 助手：") && !markerRendered.contains("1 U:")
+              && !markerRendered.contains("2 A:"),
+              "episode renderer replaces turn markers with speakers without losing content; got \(markerRendered)")
 
         // Production two-sided digests number both sides; stripping must keep a user
         // turn that ends in digits instead of swallowing them as a turn marker.
-        let twoSidedDigest = MemorySummarizer.digest(
+        let twoSidedDigest = MemorySummarizer.buildEpisode(
             [MemorySummarizer.Draft(round: 21, user: "I moved in 2023",
-                                    assistant: "Congratulations")],
-            maxLineChars: MemorySummarizer.maxLineChars)
+                                    assistant: "Congratulations")])
         let twoSidedRendered = MemoryPrompt.renderContextContentWithStats([
-            MemoryRetriever.ContextHit(kind: .summary, label: "第21-21轮", text: twoSidedDigest,
+            MemoryRetriever.ContextHit(kind: .episode, label: "第21-21轮", text: twoSidedDigest,
                                        at: nil, score: 1.0),
         ]).text
         check(twoSidedDigest.contains("21 U:") && twoSidedDigest.contains("21 A:") &&
               twoSidedRendered.contains("I moved in 2023") &&
               twoSidedRendered.contains("Congratulations") &&
+              twoSidedRendered.contains("21 用户：") && twoSidedRendered.contains("21 助手：") &&
               !twoSidedRendered.contains("21 U:") && !twoSidedRendered.contains("21 A:"),
-              "two-sided digest numbers both markers and strips them without deleting trailing digits; got \(twoSidedRendered)")
+              "two-sided episode numbers both markers and renders both speakers without truncation; got \(twoSidedRendered)")
 
         // Pre-pack2 stored two-sided summaries used a bare assistant marker. Keep
         // that speaker marker (and content) instead of guessing where user text ends.
         let legacyDigest = "21 U:hello A:world 22 U:next A:reply"
         let legacyRendered = MemoryPrompt.renderContextContentWithStats([
-            MemoryRetriever.ContextHit(kind: .summary, label: "第21-22轮", text: legacyDigest,
+            MemoryRetriever.ContextHit(kind: .episode, label: "第21-22轮", text: legacyDigest,
                                        at: nil, score: 1.0),
         ]).text
         check(legacyRendered.contains("hello A:world") && legacyRendered.contains("next A:reply") &&
               !legacyRendered.contains("21 U:") && !legacyRendered.contains("22 U:"),
-              "legacy bare-A summaries keep their markers and content; got \(legacyRendered)")
+              "legacy bare-A episode keeps its content while replacing numbered markers; got \(legacyRendered)")
 
-        let multiDigest = MemorySummarizer.digest([
+        let multiDigest = MemorySummarizer.buildEpisode([
             MemorySummarizer.Draft(round: 21, user: "我养了一只猫", assistant: "太棒了"),
             MemorySummarizer.Draft(round: 22, user: "它叫小白", assistant: "真可爱"),
-        ], maxLineChars: MemorySummarizer.maxLineChars)
+        ])
         let multiRendered = MemoryPrompt.renderContextContentWithStats([
-            MemoryRetriever.ContextHit(kind: .summary, label: "第21-22轮", text: multiDigest,
+            MemoryRetriever.ContextHit(kind: .episode, label: "第21-22轮", text: multiDigest,
                                        at: nil, score: 1.0),
         ]).text
         check(multiRendered.contains("我养了一只猫") && multiRendered.contains("太棒了") &&
               multiRendered.contains("它叫小白") && multiRendered.contains("真可爱") &&
+              multiRendered.contains("21 用户：") && multiRendered.contains("21 助手：") &&
+              multiRendered.contains("22 用户：") && multiRendered.contains("22 助手：") &&
               !multiRendered.contains("21 U:") && !multiRendered.contains("21 A:") &&
               !multiRendered.contains("22 U:") && !multiRendered.contains("22 A:"),
-              "all numbered U/A markers in a two-sided digest are stripped; got \(multiRendered)")
+              "all numbered U/A markers in a two-sided episode are replaced by speakers; got \(multiRendered)")
 
         // Lookalikes inside content are not markers: only the expected turn sequence
         // and boundary tokens are removed.
@@ -267,7 +346,7 @@ struct SummaryRankingHarness {
             "2 A:Route 66 U: west. 3 U:We met at gate 12A: and 10 A:00 meeting; " +
             "第3 U：你好; ３ U：全角数字。"
         let lookalikeRendered = MemoryPrompt.renderContextContentWithStats([
-            MemoryRetriever.ContextHit(kind: .summary, label: "第1-3轮", text: lookalikeText,
+            MemoryRetriever.ContextHit(kind: .episode, label: "第1-3轮", text: lookalikeText,
                                        at: nil, score: 1.0),
         ]).text
         check(lookalikeRendered.contains("I have 3 U: turns") &&
@@ -275,10 +354,12 @@ struct SummaryRankingHarness {
               lookalikeRendered.contains("Route 66 U: west.") &&
               lookalikeRendered.contains("gate 12A:") && lookalikeRendered.contains("10 A:00 meeting") &&
               lookalikeRendered.contains("第3 U：你好") && lookalikeRendered.contains("３ U：全角数字") &&
+              lookalikeRendered.contains("1 用户：") && lookalikeRendered.contains("2 助手：")
+              && lookalikeRendered.contains("3 用户：") &&
               !lookalikeRendered.contains("1 U:I have") &&
               !lookalikeRendered.contains("2 A:Route") &&
               !lookalikeRendered.contains("3 U:We met"),
-              "marker stripping preserves numeric/U-A lookalikes in summary content; got \(lookalikeRendered)")
+              "episode marker conversion preserves numeric/U-A lookalikes in content; got \(lookalikeRendered)")
 
         // Density packing: with 80 chars, rank-1 long (cost 70) and rank-2 short
         // (cost 30) do not both fit; density picks the short one even though it
@@ -286,9 +367,9 @@ struct SummaryRankingHarness {
         let longSummary = String(repeating: "甲", count: 61)
         let shortSummary = String(repeating: "乙", count: 21)
         let densityHits = [
-            MemoryRetriever.ContextHit(kind: .summary, label: "第一轮", text: longSummary,
+            MemoryRetriever.ContextHit(kind: .episode, label: "第一轮", text: longSummary,
                                        at: nil, score: 1.0),
-            MemoryRetriever.ContextHit(kind: .summary, label: "第二轮", text: shortSummary,
+            MemoryRetriever.ContextHit(kind: .episode, label: "第二轮", text: shortSummary,
                                        at: nil, score: 0.9),
         ]
         let densityPacked = MemoryPrompt.renderContextContentWithStats(

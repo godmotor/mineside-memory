@@ -47,7 +47,10 @@ final class MemoryStore {
         var embedding: Data?      // 留位：端侧向量检索接上后写这里；本层检索当前走 BM25
     }
 
-    /// 摘要层的一行：把 `fromTurn...toTurn` 这段旧轮次压成一段文本。
+    /// 摘要/episode 层的一行：同一段旧轮次的两种表示。
+    /// - `text` 是结构化检索摘要（只进 FTS/BM25，不进渲染）；
+    /// - `episodeText` 是完整原文 episode（重排与渲染的唯一来源）；
+    /// - `slotsJSON` 是逐句抽出的主体/动作/客体/条件槽位。
     /// `coversTurns` 是给人看/给 UI 显示的形如 `1-8` 的区间。
     struct Summary {
         var sid: String
@@ -56,6 +59,14 @@ final class MemoryStore {
         var toTurn: Int
         var coversTurns: String
         var text: String
+        var episodeText: String = ""
+        var userName: String = ""
+        var assistantName: String = ""
+        var slotsJSON: String = "[]"
+
+        /// 旧库（或测试 fixture）只有 `text` 时，把 `text` 当作原文兼容；
+        /// 新写入的原文统一走 `episodeText`，检索重排/渲染都只用这个字段。
+        var rawEpisodeText: String { episodeText.isEmpty ? text : episodeText }
     }
 
     private var db: OpaquePointer?
@@ -105,12 +116,14 @@ final class MemoryStore {
         CREATE INDEX IF NOT EXISTS idx_events_at ON events(at);
         CREATE TABLE IF NOT EXISTS summaries(
           sid TEXT PRIMARY KEY, at TEXT NOT NULL, from_turn INTEGER NOT NULL,
-          to_turn INTEGER NOT NULL, covers_turns TEXT NOT NULL, text TEXT NOT NULL);
+          to_turn INTEGER NOT NULL, covers_turns TEXT NOT NULL, text TEXT NOT NULL,
+          episode_text TEXT NOT NULL DEFAULT '', user_name TEXT NOT NULL DEFAULT '',
+          assistant_name TEXT NOT NULL DEFAULT '', slots_json TEXT NOT NULL DEFAULT '[]');
         CREATE INDEX IF NOT EXISTS idx_summaries_to ON summaries(to_turn);
-        -- `rounds` 是**摘要层的输入**：旧轮次被压成摘要之后就从这里删掉。
-        -- 「长程不涨内存」的机制就在这一步——原文不再占库，留下的是摘要。
+        -- `rounds` 是**封存前的临时原文缓冲**：封存后原文转入 episode_text，不再占 rounds。
         CREATE TABLE IF NOT EXISTS rounds(
-          turn INTEGER PRIMARY KEY, user_text TEXT NOT NULL, assistant_text TEXT NOT NULL);
+          turn INTEGER PRIMARY KEY, user_text TEXT NOT NULL, assistant_text TEXT NOT NULL,
+          at TEXT NOT NULL DEFAULT '');
         CREATE TABLE IF NOT EXISTS meta(key TEXT PRIMARY KEY, value TEXT NOT NULL);
         """)
         if try !tableExists("events_fts") {
@@ -119,6 +132,18 @@ final class MemoryStore {
         if try !tableExists("summaries_fts") {
             try exec("CREATE VIRTUAL TABLE summaries_fts USING fts5(sid UNINDEXED, text, tokenize='trigram');")
         }
+        // Append-only migration for existing databases: old rows keep legacy text fallback.
+        try ensureColumn(table: "summaries", name: "episode_text", definition: "TEXT NOT NULL DEFAULT ''")
+        try ensureColumn(table: "summaries", name: "user_name", definition: "TEXT NOT NULL DEFAULT ''")
+        try ensureColumn(table: "summaries", name: "assistant_name", definition: "TEXT NOT NULL DEFAULT ''")
+        try ensureColumn(table: "summaries", name: "slots_json", definition: "TEXT NOT NULL DEFAULT '[]'")
+        try ensureColumn(table: "rounds", name: "at", definition: "TEXT NOT NULL DEFAULT ''")
+    }
+
+    private func ensureColumn(table: String, name: String, definition: String) throws {
+        let cols = try query("PRAGMA table_info(\(table))") { Self.text($0, 1) }
+        guard !cols.contains(name) else { return }
+        try exec("ALTER TABLE \(table) ADD COLUMN \(name) \(definition)")
     }
 
     private func tableExists(_ name: String) throws -> Bool {
@@ -622,24 +647,25 @@ final class MemoryStore {
     // MARK: - 摘要层
 
     /// 记一轮原文（摘要层的输入）。逐字存——**压缩是在封存那一步做的，不是在这里**。
-    func upsertRound(turn: Int, user: String, assistant: String) throws {
+    func upsertRound(turn: Int, user: String, assistant: String, at: String = "") throws {
         try queue.sync {
-            _ = try run("INSERT INTO rounds(turn, user_text, assistant_text) VALUES(?,?,?) "
+            _ = try run("INSERT INTO rounds(turn, user_text, assistant_text, at) VALUES(?,?,?,?) "
                         + "ON CONFLICT(turn) DO UPDATE SET user_text=excluded.user_text, "
-                        + "assistant_text=excluded.assistant_text", [String(turn), user, assistant])
+                        + "assistant_text=excluded.assistant_text, at=excluded.at",
+                        [String(turn), user, assistant, at])
         }
     }
 
-    func rounds(limit: Int = 1_000_000) throws -> [(turn: Int, user: String, assistant: String)] {
-        try query("SELECT turn,user_text,assistant_text FROM rounds ORDER BY turn LIMIT ?",
+    func rounds(limit: Int = 1_000_000) throws -> [(turn: Int, user: String, assistant: String, at: String)] {
+        try query("SELECT turn,user_text,assistant_text,at FROM rounds ORDER BY turn LIMIT ?",
                   bind: [String(limit)]) {
-            (Int(sqlite3_column_int($0, 0)), Self.text($0, 1), Self.text($0, 2))
+            (Int(sqlite3_column_int($0, 0)), Self.text($0, 1), Self.text($0, 2), Self.text($0, 3))
         }
     }
 
     func roundCount() throws -> Int { try queryCount("SELECT COUNT(*) FROM rounds") }
 
-    /// 封存：已被摘要覆盖的原文**删掉**。删的是原文不是摘要——内容没丢，只是变短了。
+    /// 封存：已被摘要/episode 覆盖的缓冲原文删掉。完整原文在 `summaries.episode_text` 里。
     func deleteRounds(upTo turn: Int) throws {
         try queue.sync { _ = try run("DELETE FROM rounds WHERE turn <= ?", [String(turn)]) }
     }
@@ -648,21 +674,27 @@ final class MemoryStore {
     func upsertSummary(_ s: Summary) throws -> String {
         try queue.sync {
             try run("""
-            INSERT INTO summaries(sid, at, from_turn, to_turn, covers_turns, text)
-            VALUES(?,?,?,?,?,?)
+            INSERT INTO summaries(sid, at, from_turn, to_turn, covers_turns, text,
+                                  episode_text, user_name, assistant_name, slots_json)
+            VALUES(?,?,?,?,?,?,?,?,?,?)
             ON CONFLICT(sid) DO UPDATE SET at=excluded.at, from_turn=excluded.from_turn,
-              to_turn=excluded.to_turn, covers_turns=excluded.covers_turns, text=excluded.text
-            """, [s.sid, s.at, String(s.fromTurn), String(s.toTurn), s.coversTurns, s.text])
+              to_turn=excluded.to_turn, covers_turns=excluded.covers_turns, text=excluded.text,
+              episode_text=excluded.episode_text, user_name=excluded.user_name,
+              assistant_name=excluded.assistant_name, slots_json=excluded.slots_json
+            """, [s.sid, s.at, String(s.fromTurn), String(s.toTurn), s.coversTurns, s.text,
+                  s.episodeText, s.userName, s.assistantName, s.slotsJSON])
             try run("DELETE FROM summaries_fts WHERE sid=?", [s.sid])
+            // FTS/BM25 只索引结构化摘要（含说话人/轮次），不索引原文字段。
             try run("INSERT INTO summaries_fts(sid, text) VALUES(?,?)",
-                    [s.sid, "\(s.coversTurns) \(s.text)"])
+                    [s.sid, "\(s.coversTurns) \(s.userName) \(s.assistantName) \(s.text)"])
             return s.sid
         }
     }
 
-    /// `limit` 给最**新**的几条（prompt 的「摘要（旧）」块用；有界靠的就是这个裁断）。
+    /// `limit` 给最**新**的几条（prompt 的近期原文 episode 块用；有界靠的就是这个裁断）。
     func summaries(limit: Int = 8) throws -> [Summary] {
-        let rows = try query("SELECT sid,at,from_turn,to_turn,covers_turns,text FROM summaries "
+        let rows = try query("SELECT sid,at,from_turn,to_turn,covers_turns,text,"
+                             + "episode_text,user_name,assistant_name,slots_json FROM summaries "
                              + "ORDER BY to_turn DESC LIMIT ?", bind: [String(limit)]) { Self.summary(from: $0) }
         return rows.reversed()
     }
@@ -700,18 +732,31 @@ final class MemoryStore {
     }
 
     func summary(sid: String) throws -> Summary? {
-        try query("SELECT sid,at,from_turn,to_turn,covers_turns,text FROM summaries WHERE sid=?",
+        try query("SELECT sid,at,from_turn,to_turn,covers_turns,text,"
+                  + "episode_text,user_name,assistant_name,slots_json FROM summaries WHERE sid=?",
                   bind: [sid]) { Self.summary(from: $0) }.first
     }
 
     private static func summary(from stmt: OpaquePointer) -> Summary {
         Summary(sid: text(stmt, 0), at: text(stmt, 1), fromTurn: Int(sqlite3_column_int(stmt, 2)),
-                toTurn: Int(sqlite3_column_int(stmt, 3)), coversTurns: text(stmt, 4), text: text(stmt, 5))
+                toTurn: Int(sqlite3_column_int(stmt, 3)), coversTurns: text(stmt, 4), text: text(stmt, 5),
+                episodeText: text(stmt, 6), userName: text(stmt, 7),
+                assistantName: text(stmt, 8), slotsJSON: text(stmt, 9))
     }
 
-    /// 摘要层的文本字节（N4 判据的一个分量）。
+    /// 结构化检索摘要的文本字节（N4 索引口径）。
     func summaryTextBytes() throws -> Int {
         try queryCount("SELECT COALESCE(SUM(LENGTH(text)),0) FROM summaries")
+    }
+
+    /// 完整原文 episode 的字节数（原文单独计账，不混入检索索引）。
+    func episodeTextBytes() throws -> Int {
+        try queryCount("SELECT COALESCE(SUM(LENGTH(episode_text)),0) FROM summaries")
+    }
+
+    /// 逐句槽位 JSON 的字节数。
+    func slotsTextBytes() throws -> Int {
+        try queryCount("SELECT COALESCE(SUM(LENGTH(slots_json)),0) FROM summaries")
     }
 
     /// `rounds` 表的文本字节。**单独一个方法**：这张表的列叫 `user_text/assistant_text`
@@ -724,6 +769,16 @@ final class MemoryStore {
     /// 「总行数 × 字节」估算（需求 N4 允许的口径）：各层可见文本之和。
     /// **不含** FTS 索引与页开销——那两项与行数同阶增长，报告里另有整文件字节对照。
     func payloadBytes() throws -> Int {
+        let facts = try queryCount(
+            "SELECT COALESCE(SUM(LENGTH(canonical)+LENGTH(value)+LENGTH(slot_label)),0) FROM facts")
+        let events = try queryCount("SELECT COALESCE(SUM(LENGTH(text)),0) FROM events")
+        return facts + events + (try summaryTextBytes()) + (try episodeTextBytes())
+            + (try slotsTextBytes()) + (try roundsTextBytes())
+    }
+
+    /// 推理索引（事实 + 事件 + 结构化摘要 + 未封存窗口）的字节数；
+    /// 不含按设计线性保留的原文 episode 与逐句槽位归档。
+    func indexPayloadBytes() throws -> Int {
         let facts = try queryCount(
             "SELECT COALESCE(SUM(LENGTH(canonical)+LENGTH(value)+LENGTH(slot_label)),0) FROM facts")
         let events = try queryCount("SELECT COALESCE(SUM(LENGTH(text)),0) FROM events")

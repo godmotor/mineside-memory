@@ -133,7 +133,8 @@ struct LoCoMoSwiftReplay {
 
         MemoryTaxonomy.resourceDirectory = resources
         MemoryContext.rootOverride = URL(fileURLWithPath: dbPath).deletingLastPathComponent()
-        let context = try MemoryContext(dbPath: dbPath)
+        let context = try MemoryContext(dbPath: dbPath, userName: input.speakerA,
+                                        assistantName: input.speakerB)
 
         var nextTurn = 1
         for turn in input.turns {
@@ -152,6 +153,9 @@ struct LoCoMoSwiftReplay {
             try context.remember(userText: userText, replyText: replyText, turn: nextTurn,
                                  recordedAt: sessionDates[turn.sessionDateTime])
             nextTurn += 1
+        }
+        if let last = input.turns.last, let date = sessionDates[last.sessionDateTime] {
+            try context.flushTrailingSummaryForReplay(at: MemoryStore.isoStamp(date))
         }
 
         let recentRounds = input.turns.suffix(8).map { turn -> MemoryPrompt.Round in

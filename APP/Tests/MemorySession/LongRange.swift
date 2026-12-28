@@ -165,6 +165,9 @@ extension Harness {
     struct LongRun {
         var blockChars: [Int: Int] = [:]      // 轮 → prompt 里 <记忆> 块的字符数
         var payloadBytes: [Int: Int] = [:]    // 轮 → 记忆库「行数×字节」估算
+        var indexPayloadBytes: [Int: Int] = [:] // 轮 → 结构化索引字节（不含原文归档）
+        var episodeBytes: [Int: Int] = [:]    // 轮 → 完整原文 episode 字节
+        var slotsBytes: [Int: Int] = [:]      // 轮 → 逐句槽位 JSON 字节
         var roundTextBytes: [Int: Int] = [:]  // 轮 → rounds 表文本字节（原文有没有被压掉，就看它）
         var summaryRows: [Int: Int] = [:]
         var roundRows: [Int: Int] = [:]
@@ -201,6 +204,9 @@ extension Harness {
             run.lastPrompt = stub.receivedPrompt ?? ""
             try? ctx.store.checkpoint()
             run.payloadBytes[turn] = payloadBytes(ctx)
+            run.indexPayloadBytes[turn] = (try? ctx.store.indexPayloadBytes()) ?? -1
+            run.episodeBytes[turn] = (try? ctx.store.episodeTextBytes()) ?? -1
+            run.slotsBytes[turn] = (try? ctx.store.slotsTextBytes()) ?? -1
             run.roundTextBytes[turn] = (try? ctx.store.roundsTextBytes()) ?? -1
             run.summaryRows[turn] = (try? ctx.store.summaryCount()) ?? -1
             run.roundRows[turn] = (try? ctx.store.roundCount()) ?? -1
@@ -236,22 +242,23 @@ extension Harness {
         c.check(ctrlPerRound > 0 && ctrlRoundPerRound > 0, "对照组量到每轮增长",
                 String(format: "整库 %.1f B/轮（其中原文 %.1f B/轮）", ctrlPerRound, ctrlRoundPerRound))
 
-        // ================= 上界怎么来的（两条，全部写在这里）=================
-        // 1) prompt 记忆块：块 = 近窗口原文(W 轮) + 摘要块(K 条)。
-        //    对照组的 20 轮块大小 / 20 = 每轮原文长度 lBar（**这是语料的属性，与压缩开关无关**，
-        //    所以拿它算窗口项是合法的参照量）。摘要项用策略常量：K × (maxCharsPerSummary + 标签开销)。
+        // ================= 上界怎么来的 =================
+        // prompt 记忆块 = 近窗口原文(W 轮) + 最近 K 条完整原文 episode(K×chunkRounds 轮)。
+        // 原文体积按语料每轮长度 lBar 推导；不再使用结构化摘要字数作为渲染上界
+        // （结构化摘要永不渲染）。
         let K = MemoryPolicy.default.summariesInBlock
-        let summaryBudget = Double(K * (MemorySummarizer.maxCharsPerSummary + 12))
-        // 理论比值 = 20 轮该有 (W·lBar + 1 条摘要) vs 120 轮该有 (W·lBar + K 条摘要)
+        let chunkRounds = MemorySummarizer.chunkRounds
         let w = Double(MemoryPolicy.default.windowRounds)
-        let theoryRatio = (w * lBar + summaryBudget) / (w * lBar + summaryBudget / Double(K))
-        let blockRatioBound = theoryRatio * 1.4          // 40% 余量：窗口轮长的方差
-        let absoluteBlockBound = w * lBar + summaryBudget * 1.25
+        let steadyRounds = w + Double(K * chunkRounds)
+        let theoreticalRatio = steadyRounds / (w + Double(chunkRounds))
+        let blockRatioBound = theoreticalRatio * 1.4
+        let absoluteBlockBound = steadyRounds * lBar * 1.35
+        let summaryBudget = steadyRounds * lBar
 
-        print(String(format: "  推导：lBar=%.1f 字/轮（对照组 20 轮实测） 摘要预算=%.0f 字（%d 条 × 每条约 %d 字）",
-                     lBar, summaryBudget, K, MemorySummarizer.maxCharsPerSummary + 12))
+        print(String(format: "  推导：lBar=%.1f 字/轮（对照组 20 轮实测） 原文 episode 预算=%.0f 字（近窗 %.0f 轮 + %d×%d 轮）",
+                     lBar, summaryBudget, w, K, chunkRounds))
         print(String(format: "        理论上界：块 ≤ %.0f 字；比值上界 %.2f（=%.2f×1.4 余量）",
-                     absoluteBlockBound, blockRatioBound, theoryRatio))
+                     absoluteBlockBound, blockRatioBound, theoreticalRatio))
 
         // ================= 实验组：压缩开 =================
         guard let (treat, tEnv, tCtx, treatVM, treatStub) = await runLongSession(label: "long-treat",
@@ -292,7 +299,7 @@ extension Harness {
         c.check(!memoryBlock.contains("4721"),
                 "第 1 轮的原文既不在近窗口、也没进 <记忆> 块（背景条件）")
         c.check((treat.roundRows[turns] ?? 999) <= MemorySummarizer.windowRounds + MemorySummarizer.chunkRounds,
-                "原始轮次确实被压掉了（rounds 表只剩窗口那点）",
+                "未封存轮次只剩窗口那点（原文已转入 episodeText）",
                 "rounds 行数=\(treat.roundRows[turns] ?? -1)")
         c.check(sumHits.contains { $0.text.contains("4721") },
                 "第 1 轮的内容仍能通过摘要召回（旧轮次没丢）",
@@ -321,9 +328,10 @@ extension Harness {
         let doorPrompt = (try? tCtx.preparePrompt(
             rounds: [MemoryPrompt.Round(user: "再看一眼", assistant: "好")],
             question: "我的储物柜编号是多少？")) ?? ""
-        c.check(doorPrompt.contains("<摘要>") && doorPrompt.contains("</摘要>")
+        c.check(doorPrompt.contains("<原文>") && doorPrompt.contains("</原文>")
+                && !doorPrompt.contains("<摘要>")
                 && doorPrompt.contains("<记忆>") && doorPrompt.contains("[检索结果]"),
-                "preparePrompt 的 <记忆> 块是「摘要（旧）+ 近窗口原文」",
+                "preparePrompt 的 <记忆> 块是「近期原文 episode + 近窗口原文」，不含结构化摘要",
                 "块内 \(memoryBlockChars(doorPrompt)) 字")
 
         writeLongRangeArtifact(ctrl: ctrl, treat: treat, lBar: lBar,
@@ -331,30 +339,36 @@ extension Harness {
                                blockRatioBound: blockRatioBound, summaryBudget: summaryBudget,
                                finalPrompt: finalPrompt)
 
-        // ================= 14 N4：库增长有界 =================
-        c.section("14 N4 · 120 轮后库增长有界（上界同样从对照组推）")
-        // 上界 = 对照组里**两臂共有**的部分（事实/事件/索引，实测） + 摘要层每轮的成本（策略常量）
-        //        × 1.25 余量（行头/索引开销）。
+        // ================= 14 N4：结构化检索索引有界 + 原文归档显式保留 =================
+        c.section("14 N4 · 120 轮后结构化索引有界（原文 episode/槽位按设计线性归档）")
+        // 索引层上界 = 对照组里**两臂共有**的事实/事件增长（实测） + 结构化摘要层每轮上限 × 1.25。
         let sharedPerRound = ctrlPerRound - ctrlRoundPerRound
-        // 摘要层每轮成本 = 一条摘要上限 / 块大小（含块内空格），不只是单行上限。
         let summaryPerRound = Double(MemorySummarizer.maxCharsPerSummary) / Double(MemorySummarizer.chunkRounds)
-        let n4Bound = (sharedPerRound + summaryPerRound) * 1.25
+        let indexBound = (sharedPerRound + summaryPerRound) * 1.25
+        let treatIndexPerRound = Double((treat.indexPayloadBytes[turns] ?? 0) - (treat.indexPayloadBytes[20] ?? 0)) / 100.0
         let treatPerRound = Double((treat.payloadBytes[turns] ?? 0) - (treat.payloadBytes[20] ?? 0)) / 100.0
-        print(String(format: "  推导：共有 %.1f B/轮（对照组实测的库增长 − 其原文 %.1f B/轮）"
-                     + " + 摘要 %.2f 字/轮（策略常量 %d/%d） × 1.25 = 上界 %.1f B/轮",
+        print(String(format: "  推导：索引上界 = 共有 %.1f B/轮（对照组实测 − 其原文 %.1f B/轮）"
+                     + " + 结构化摘要 %.2f 字/轮（%d/%d）× 1.25 = %.1f B/轮",
                      sharedPerRound, ctrlRoundPerRound, summaryPerRound,
-                     MemorySummarizer.maxCharsPerSummary, MemorySummarizer.chunkRounds, n4Bound))
-        c.check(treatPerRound <= n4Bound,
-                "实验组每轮库增长 ≤ 上界",
-                String(format: "%.1f ≤ %.1f B/轮", treatPerRound, n4Bound))
-        c.check(ctrlPerRound > n4Bound,
-                "反例：关掉压缩 → 同一上界判据变红",
-                String(format: "%.1f > %.1f B/轮", ctrlPerRound, n4Bound))
+                     MemorySummarizer.maxCharsPerSummary, MemorySummarizer.chunkRounds, indexBound))
+        c.check(treatIndexPerRound <= indexBound,
+                "实验组结构化索引每轮增长 ≤ 上界",
+                String(format: "%.1f ≤ %.1f B/轮", treatIndexPerRound, indexBound))
+        c.check(ctrlPerRound > indexBound,
+                "反例：对照组把全文塞进增长里 → 同一索引上界判据变红",
+                String(format: "%.1f > %.1f B/轮", ctrlPerRound, indexBound))
+        let ep20 = treat.episodeBytes[20] ?? 0, ep60 = treat.episodeBytes[60] ?? 0, ep120 = treat.episodeBytes[turns] ?? 0
+        c.check(ep20 >= 0 && ep120 > ep60 && ep60 > ep20,
+                "完整原文 episode 按轮数线性归档（用于重排与渲染，不再假装库有界）",
+                "episode 字节 20轮=\(ep20) 60轮=\(ep60) 120轮=\(ep120)")
+        c.check((treat.slotsBytes[turns] ?? 0) > 0, "逐句结构化槽位随原文归档",
+                "slot JSON 字节=\(treat.slotsBytes[turns] ?? 0)")
         c.check((treat.payloadBytes[turns] ?? 1) > 0, "实验组库确实在长（判据不是在空库上通过）",
                 "文本字节 \(treat.payloadBytes[turns] ?? 0) B")
-        print(String(format: "  实测：实验组 %.1f B/轮 vs 对照组 %.1f B/轮（%.2f×）；整库文件 %d B vs %d B",
-                     treatPerRound, ctrlPerRound, treatPerRound / max(ctrlPerRound, 0.001),
+        print(String(format: "  实测：索引 %.1f B/轮（≤ %.1f） vs 全库 %.1f B/轮（含原文/槽位归档）；整库文件 %d B vs %d B",
+                     treatIndexPerRound, indexBound, treatPerRound,
                      treat.dbFileBytes[turns] ?? 0, ctrl.dbFileBytes[turns] ?? 0))
+        _ = treatPerRound
 
         MemoryRegistry.policyOverride = nil
     }
@@ -513,6 +527,9 @@ extension Harness {
             "treat_summaries_120": treat.summaryRows[120] ?? -1,
             "treat_rounds_120": treat.roundRows[120] ?? -1,
             "treat_events_120": treat.eventRows[120] ?? -1,
+            "treat_index_payload_120": treat.indexPayloadBytes[120] ?? -1,
+            "treat_episode_bytes_120": treat.episodeBytes[120] ?? -1,
+            "treat_slots_bytes_120": treat.slotsBytes[120] ?? -1,
         ]
         // 注意是**问第 1 轮那件事时**真正发出去的那条 prompt，不是第 120 轮闲聊那条。
         report["treat_prompt_has_turn1"] = finalPrompt.contains("4721")
