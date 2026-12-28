@@ -147,7 +147,7 @@
 | `retrieveSummaries(...)` | 用结构化 `summaries.text` 走 FTS/BM25 取 top 200 候选；说话人姓名/别名剔除、角色查询构造，以 `rawEpisodeText` 与槽位重排；带注意力对照的 BM25 先验（默认 0.25、极端反差 0.15、非紧凑 0.2） |
 | `rerankComponents(...)` | 词典分项最长匹配、标准形/变体、相邻邻接；用于事件/摘要 |
 | `rerankScores(...)` | IDF 加权词面、行级覆盖、角色/句式注意力、日期条件/时间/原因加分、分项与邻接融合；`localBlend = 0.6`；`rerankExpansionFactor = 0.12` |
-| `compactSummaryHits(...)` | 按 `turn U/A:` 原文片段打分取首块 ≤8 / 第 1–7 块 ≤6 / 额外块（第 9–12 块）≤3 片段（相对阈值 0.10/0.14），按分数降序拼 `selectedText`；片段/槽位级句式注意力加分；前 5 块作答片段后补紧邻问句 `（上文：…）`（每块 ≤2 条，问句后最多补 2 条回答） |
+| `compactSummaryHits(...)` | 按 `turn U/A:` 原文片段打分取首块 ≤8 / 第 1–7 块 ≤6 / 额外块（第 9–16 块）≤3 片段（相对阈值 0.10/0.14），按分数降序拼 `selectedText`；片段/槽位级句式注意力加分；前 5 块作答片段后补紧邻问句 `（上文：…）`（每块 ≤2 条，问句后最多补 2 条回答） |
 | `isBareMemoryQuestion(_:)` | 裸回顾问题（“我们上次聊过什么”）准入时间路；排除有自身话题的问题 |
 | `membershipVeto(...)` | 仅计算并记录 trace，未作为硬拦截（避免误杀逐字标签题） |
 | `neighborConflict(...)` | 阻止跨槽位/跨极性凑答案；`.category` 正面偏好例外 |
@@ -161,7 +161,7 @@
 
 - CJK 查询下事实只保留槽位约束或 ≤8 字短偏好，最多 2 条；
 - 事件走 `rerankComponents` 过滤；`asksRecap` 时跳过硬过滤；无分项只留时间/回顾 1 条；有分项要求覆盖 ≥ `min(3, n)`；稀疏槽位回退 1 条；
-- 摘要块数由 `adaptiveSummaryBlockLimit(for:)` 决定：默认前 8 块；当第 8 块得分 ≥ 0.5×首块得分时自适应扩至最多 12 块，额外块（第 9–12 块）每块最多 3 个片段。`asksRecap` 时取摘要前 `adaptiveSummaryBlockLimit` 条（避免回顾问题被错误片段挤掉）；`compactSummaryHits` 首块 ≤8 片段、第 1–7 块 ≤6 片段，相对阈值首块 0.10、其余 0.14；选中片段按分数降序输出；前 5 个摘要块内选中非问句作答时，从同块 `turn-1` 或上一摘要块查找紧邻问句（末字符 `?/？`），以 `（上文：…）` 附在作答后、每块最多 2 条，作答片段仍排首位；紧凑 CJK 输出事实 → 摘要 → 事件；
+- 摘要块数由 `adaptiveSummaryBlockLimit(for:)` 决定：默认前 8 块；当第 8 块得分 ≥ 0.4×首块得分时自适应扩至最多 16 块，额外块（第 9–16 块）每块最多 3 个片段。`asksRecap` 时取摘要前 `adaptiveSummaryBlockLimit` 条（避免回顾问题被错误片段挤掉）；`compactSummaryHits` 首块 ≤8 片段、第 1–7 块 ≤6 片段，相对阈值首块 0.10、其余 0.14；选中片段按分数降序输出；前 5 个摘要块内选中非问句作答时，从同块 `turn-1` 或上一摘要块查找紧邻问句（末字符 `?/？`），以 `（上文：…）` 附在作答后、每块最多 2 条，作答片段仍排首位；紧凑 CJK 输出事实 → 摘要 → 事件；
 - 紧凑 CJK 重排：FTS/BM25 先验默认 `0.25×maxScore`，若最高角色注意力与 BM25 首名候选注意力差 >0.9 降至 `0.15`；问句行乘 0.7、复述行按覆盖降 30%；仅纯疑问片段扣 `0.8×maxWeight`；地点/数量/是非/引号类问题块级与最佳行各加 `0.2×maxWeight`；具体日期命中 `at` 时加 `0.6×maxWeight`；有显式说话人标记时别名不覆盖错位；
 - 句式注意力重排（紧凑 CJK）：`QueryAttention` 权重按排名几何衰减 `0.55^k`（1.0/0.55/0.3025/0.166）；焦点槽位缺失（动作/主体/客体未知）按 0.85 扣分，条件槽位不施缺失惩罚；片段/行/块加 `0.35`/`0.5`/`0.05 × maxWeight × balance`、摘要对齐乘数 `0.85 + 0.15×balance`；主体错位行乘 0.6；`genericActivity && objects.isEmpty` 关闭注意力回退旧覆盖分；紧凑词项过滤动作/别名边界假二元组；`slots_json` 参与片段/块对齐；
 - 角色对齐权重：`roleLineMultiplier = 0.2`、`roleSummaryBonus = 0.05`、`roleMisalignedLineFactor = 0.6`、`roleSummaryFactorBase = 0.85`；邻接/二跳传播各 0.2；`rerankExpansionFactor = 0.12`；

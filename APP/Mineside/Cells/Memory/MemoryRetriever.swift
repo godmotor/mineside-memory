@@ -678,7 +678,7 @@ final class MemoryRetriever {
                 out.removeAll()
             }
             // 回补档：默认保留前 8 个摘要块（每块内只渲染相关片段）+ 至多 3 条通过分项词面校验的事件。
-            // 第 8 块与首块得分接近时，补充至多 4 个多证据块；额外块每块最多 3 个片段控制 token。
+            // 第 8 块得分接近首块（≥0.4×首块）时，补充至多 8 个多证据块；额外块每块最多 3 个片段控制 token。
             // 长会话里同一主题常跨多个 8 轮块；3 块槽位会把多跳/汇总题需要的相邻块挤出检索段。
             // 摘要块锚点会把同区间事件带进来，这里再按查询分项（排除说话人姓名）做一次硬过滤，
             // 只留下与问题词面真实相关的事件，避免日期/寒暄类经历凑数。
@@ -1386,9 +1386,9 @@ final class MemoryRetriever {
     }
 
     private static let defaultSummaryBlockLimit = 8
-    private static let expandedSummaryBlockLimit = 12
+    private static let expandedSummaryBlockLimit = 16
     private static let extraSummaryBlockPieceLimit = 3
-    private static let adaptiveSummaryBlockScoreRatio = 0.5
+    private static let adaptiveSummaryBlockScoreRatio = 0.4
 
     private static func adaptiveSummaryBlockLimit(for summaries: [ContextHit]) -> Int {
         guard summaries.count >= defaultSummaryBlockLimit,
